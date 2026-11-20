@@ -8,11 +8,14 @@ use Core\Admin\NavigationRegistry;
 use Core\Assets\PluginAssetManager;
 use Core\Contracts\PluginInterface;
 use Core\DependencyResolver\DependencyResolver;
+use Core\DependencyResolver\Exceptions\MissingDependencyException;
 use Core\Lifecycle\Exceptions\InvalidStateTransitionException;
 use Core\Lifecycle\PluginMigrationManager;
 use Core\Lifecycle\PluginState;
 use Core\Permissions\PermissionRegistry;
 use Core\Permissions\Services\PluginPermissionSynchronizer;
+use Core\PluginManager\DTO\PluginRequirementsHealth;
+use Core\PluginManager\Exceptions\UnsatisfiedPluginRequirementsException;
 use Core\PluginRegistry\Models\PluginRecord;
 use Core\PluginRegistry\PluginRegistry;
 use Core\Recovery\PluginQuarantineHandler;
@@ -140,7 +143,18 @@ class PluginManager
             }
         }
 
-        $this->dependencyResolver->resolve($candidates, checkMissing: true);
+        try {
+            $this->dependencyResolver->resolve($candidates, checkMissing: true);
+        } catch (MissingDependencyException) {
+            $health = $this->checkRequirementsHealth($record);
+            throw UnsatisfiedPluginRequirementsException::forPlugin($pluginId, $health);
+        }
+
+        // Validate Composer packages and dependent plugins requirements
+        $health = $this->checkRequirementsHealth($record);
+        if (! $health->isSatisfied()) {
+            throw UnsatisfiedPluginRequirementsException::forPlugin($pluginId, $health);
+        }
 
         $record->state = PluginState::ACTIVE;
         $record->is_active = true;
@@ -158,6 +172,75 @@ class PluginManager
         $this->bootPlugin($record);
 
         return $record;
+    }
+
+    /**
+     * Check whether all requirements (Composer packages and dependent plugins) for a plugin are satisfied.
+     */
+    public function checkRequirementsHealth(string|PluginInterface $plugin): PluginRequirementsHealth
+    {
+        $pluginInstance = is_string($plugin)
+            ? ($this->registry->getAll()->get($plugin) ?? $this->registry->getDiscovered($plugin))
+            : $plugin;
+
+        if ($pluginInstance === null) {
+            return new PluginRequirementsHealth($plugin);
+        }
+
+        $manifest = $pluginInstance->getManifest();
+        $pluginId = $manifest->getId();
+
+        // 1. Composer Requirements
+        $composerPackages = [];
+        $composerReqs = $manifest->getComposerRequirements();
+
+        foreach ($composerReqs as $pkg => $constraint) {
+            $isInstalled = false;
+            if (class_exists(\Composer\InstalledVersions::class)) {
+                $isInstalled = \Composer\InstalledVersions::isInstalled((string) $pkg);
+            }
+
+            $composerPackages[(string) $pkg] = [
+                'required_version' => (string) $constraint,
+                'is_installed' => $isInstalled,
+            ];
+        }
+
+        // 2. Plugin Dependencies
+        $allPlugins = $this->registry->getAll();
+        $pluginDependencies = [];
+
+        foreach ($manifest->getDependencies() as $depId => $constraint) {
+            $depPlugin = $allPlugins->get($depId);
+            $isInstalled = $this->registry->isInstalled($depId);
+            $isActive = $this->registry->isActive($depId);
+
+            $status = 'missing';
+            if ($depPlugin !== null) {
+                if ($isActive) {
+                    $status = 'satisfied';
+                } elseif ($isInstalled) {
+                    $status = 'disabled';
+                } else {
+                    $status = 'available';
+                }
+            }
+
+            $pluginDependencies[$depId] = [
+                'id' => $depId,
+                'constraint' => (string) $constraint,
+                'plugin' => $depPlugin,
+                'status' => $status,
+                'is_installed' => $isInstalled,
+                'is_active' => $isActive,
+            ];
+        }
+
+        return new PluginRequirementsHealth(
+            pluginId: $pluginId,
+            composerPackages: $composerPackages,
+            pluginDependencies: $pluginDependencies
+        );
     }
 
     /**

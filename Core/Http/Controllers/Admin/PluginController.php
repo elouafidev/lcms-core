@@ -94,8 +94,14 @@ class PluginController extends Controller
     {
         $plugins = $this->registry->getAll();
 
+        $requirementsHealthMap = [];
+        foreach ($plugins as $plugin) {
+            $requirementsHealthMap[$plugin->getManifest()->getId()] = $this->pluginManager->checkRequirementsHealth($plugin);
+        }
+
         return view('core::admin.plugins.index', [
             'plugins' => $plugins,
+            'requirementsHealthMap' => $requirementsHealthMap,
             'isSafeMode' => $this->pluginManager->isSafeMode(),
         ]);
     }
@@ -116,32 +122,8 @@ class PluginController extends Controller
         $manifest = $plugin->getManifest();
         $record = $this->registry->find($id);
 
-        $dependenciesHealth = [];
-        foreach ($manifest->getDependencies() as $depId => $constraint) {
-            $depPlugin = $all->get($depId);
-            $isInstalled = $this->registry->isInstalled($depId);
-            $isActive = $this->registry->isActive($depId);
-
-            $status = 'missing';
-            if ($depPlugin !== null) {
-                if ($isActive) {
-                    $status = 'satisfied';
-                } elseif ($isInstalled) {
-                    $status = 'disabled';
-                } else {
-                    $status = 'available';
-                }
-            }
-
-            $dependenciesHealth[$depId] = [
-                'id' => $depId,
-                'constraint' => (string) $constraint,
-                'plugin' => $depPlugin,
-                'status' => $status,
-                'is_installed' => $isInstalled,
-                'is_active' => $isActive,
-            ];
-        }
+        $requirementsHealth = $this->pluginManager->checkRequirementsHealth($plugin);
+        $dependenciesHealth = $requirementsHealth->getPluginDependencies();
 
         $dependents = $this->pluginManager->getDependents($id, onlyActive: false);
         $activeDependents = array_filter($dependents, fn ($p) => $p->isActive());
@@ -150,6 +132,7 @@ class PluginController extends Controller
             'plugin' => $plugin,
             'manifest' => $manifest,
             'record' => $record,
+            'requirementsHealth' => $requirementsHealth,
             'dependenciesHealth' => $dependenciesHealth,
             'dependents' => $dependents,
             'activeDependents' => $activeDependents,
@@ -163,6 +146,15 @@ class PluginController extends Controller
     public function enable(string $id): RedirectResponse
     {
         try {
+            $health = $this->pluginManager->checkRequirementsHealth($id);
+            if (! $health->isSatisfied()) {
+                return redirect()->back(fallback: route('admin.plugins.index'))
+                    ->with('error', __("Failed to activate plugin ':id': :message", [
+                        'id' => $id,
+                        'message' => $health->getSummaryMessage(),
+                    ]));
+            }
+
             if (! $this->registry->isInstalled($id)) {
                 $this->pluginManager->install($id);
             }

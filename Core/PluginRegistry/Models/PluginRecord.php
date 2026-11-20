@@ -81,6 +81,9 @@ class PluginRecord extends Model implements PluginInterface
         /** @var array{psr-4?: array<string, string>} $autoload */
         $autoload = isset($data['autoload']) && is_array($data['autoload']) ? $data['autoload'] : [];
 
+        /** @var array<string, mixed> $requirements */
+        $requirements = isset($data['requirements']) && is_array($data['requirements']) ? $data['requirements'] : [];
+
         return new PluginManifest(
             id: (string) ($data['id'] ?? $this->id),
             name: (string) ($data['name'] ?? $this->name),
@@ -94,6 +97,7 @@ class PluginRecord extends Model implements PluginInterface
             permissions: $permissions,
             routes: $routes,
             autoload: $autoload,
+            requirements: $requirements,
             rawAttributes: $data
         );
     }

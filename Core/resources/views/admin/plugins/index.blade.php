@@ -107,6 +107,8 @@
                                     $manifest = $plugin->getManifest();
                                     $state = strtoupper($plugin->getState());
                                     $pluginId = $manifest->getId();
+                                    $health = $requirementsHealthMap[$pluginId] ?? null;
+                                    $canActivate = $health === null || $health->isSatisfied();
                                     $badgeClass = match($state) {
                                         'AVAILABLE' => 'badge-available',
                                         'INSTALLED' => 'badge-installed',
@@ -132,6 +134,13 @@
                                             </a>
                                         </div>
                                         <div class="font-monospace small text-muted">{{ $pluginId }}</div>
+                                        @if(! $canActivate && $state !== 'ACTIVE')
+                                            <div class="mt-1">
+                                                <span class="badge text-bg-warning text-dark small" title="{{ $health?->getSummaryMessage() }}">
+                                                    <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ __('Prerequisites missing') }}
+                                                </span>
+                                            </div>
+                                        @endif
                                         @if($state === 'ERROR' && $plugin instanceof \Core\PluginRegistry\Models\PluginRecord && $plugin->error_message)
                                             <div class="text-danger small font-monospace mt-1">
                                                 <i class="bi bi-x-circle me-1"></i> {{ $plugin->error_message }}
@@ -146,19 +155,27 @@
                                     </td>
                                     <td class="text-end pe-3">
                                         @if($state === 'AVAILABLE')
-                                            <form method="POST" action="{{ route('admin.plugins.enable', $pluginId) }}" class="actions-form">
-                                                @csrf
-                                                <button type="submit" class="btn btn-sm btn-primary">{{ __('Activate') }}</button>
-                                            </form>
+                                            @if($canActivate)
+                                                <form method="POST" action="{{ route('admin.plugins.enable', $pluginId) }}" class="actions-form">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-primary">{{ __('Activate') }}</button>
+                                                </form>
+                                            @else
+                                                <button type="button" class="btn btn-sm btn-secondary disabled" disabled title="{{ $health?->getSummaryMessage() }}">{{ __('Activate') }}</button>
+                                            @endif
                                             <form method="POST" action="{{ route('admin.plugins.delete', $pluginId) }}" class="actions-form" onsubmit="return confirm('{{ __('Are you sure you want to permanently delete this uninstalled plugin and all its files? This action is irreversible.') }}');">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('Delete') }}</button>
                                             </form>
                                         @elseif($state === 'INSTALLED' || $state === 'DISABLED')
-                                            <form method="POST" action="{{ route('admin.plugins.enable', $pluginId) }}" class="actions-form">
-                                                @csrf
-                                                <button type="submit" class="btn btn-sm btn-primary">{{ __('Activate') }}</button>
-                                            </form>
+                                            @if($canActivate)
+                                                <form method="POST" action="{{ route('admin.plugins.enable', $pluginId) }}" class="actions-form">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-primary">{{ __('Activate') }}</button>
+                                                </form>
+                                            @else
+                                                <button type="button" class="btn btn-sm btn-secondary disabled" disabled title="{{ $health?->getSummaryMessage() }}">{{ __('Activate') }}</button>
+                                            @endif
                                         @elseif($state === 'ACTIVE')
                                             <form method="POST" action="{{ route('admin.plugins.disable', $pluginId) }}" class="actions-form">
                                                 @csrf

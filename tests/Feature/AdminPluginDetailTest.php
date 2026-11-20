@@ -187,6 +187,50 @@ class AdminPluginDetailTest extends TestCase
         $response->assertSee(route('admin.plugins.show', 'lcmscore.dependent-plugin'));
     }
 
+    public function test_plugin_detail_always_shows_composer_section_even_without_requirements(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/admin/plugins/lcmscore.base-plugin');
+
+        $response->assertOk();
+        $response->assertSee('Prérequis paquets Composer');
+        $response->assertSee('Cette extension ne requiert aucun paquet Composer externe.');
+    }
+
+    public function test_activation_blocked_when_requirements_are_unsatisfied(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+
+        // broken-deps-plugin depends on missing-plugin
+        $response = $this->actingAs($user)->get('/admin/plugins/lcmscore.broken-deps-plugin');
+        $response->assertOk();
+        $response->assertSee('Activation bloquée : Prérequis manquants');
+        $response->assertSee('disabled', escape: false);
+
+        // Attempting to enable via POST must fail with error in session
+        $enableResponse = $this->actingAs($user)->post('/admin/plugins/lcmscore.broken-deps-plugin/enable');
+        $enableResponse->assertSessionHas('error');
+        $enableResponse->assertRedirect();
+
+        // Dependent plugin when base plugin is not active must also be blocked
+        $depEnable = $this->actingAs($user)->post('/admin/plugins/lcmscore.dependent-plugin/enable');
+        $depEnable->assertSessionHas('error');
+    }
+
+    public function test_index_shows_warning_badge_and_disabled_button_for_blocked_plugins(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/admin/plugins');
+
+        $response->assertOk();
+        $response->assertSee('Prérequis manquants');
+    }
+
     /**
      * @param  array<string, mixed>  $manifest
      */

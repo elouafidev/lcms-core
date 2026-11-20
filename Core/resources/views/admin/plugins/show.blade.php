@@ -70,6 +70,18 @@
         </div>
     @endif
 
+    @if(isset($requirementsHealth) && ! $requirementsHealth->isSatisfied() && $state !== 'ACTIVE')
+        <div class="alert alert-danger shadow-sm mb-4">
+            <div class="d-flex align-items-start gap-2">
+                <i class="bi bi-exclamation-octagon-fill fs-5 mt-1 text-danger"></i>
+                <div>
+                    <h6 class="fw-bold mb-1">{{ __('Activation Blocked: Missing Prerequisites') }}</h6>
+                    <p class="small mb-0">{{ $requirementsHealth->getSummaryMessage() }}</p>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <!-- Actions Toolbar Card -->
     <div class="card card-outline card-primary shadow-sm mb-4">
         <div class="card-body">
@@ -84,12 +96,18 @@
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     @if($state === 'AVAILABLE')
-                        <form method="POST" action="{{ route('admin.plugins.enable', $pluginId) }}" class="actions-form">
-                            @csrf
-                            <button type="submit" class="btn btn-sm btn-primary">
-                                <i class="bi bi-play-circle me-1"></i> {{ __('Install and Activate') }}
+                        @if(!isset($requirementsHealth) || $requirementsHealth->isSatisfied())
+                            <form method="POST" action="{{ route('admin.plugins.enable', $pluginId) }}" class="actions-form">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-play-circle me-1"></i> {{ __('Install and Activate') }}
+                                </button>
+                            </form>
+                        @else
+                            <button type="button" class="btn btn-sm btn-secondary disabled" disabled title="{{ $requirementsHealth->getSummaryMessage() }}">
+                                <i class="bi bi-slash-circle me-1"></i> {{ __('Activation blocked (missing prerequisites)') }}
                             </button>
-                        </form>
+                        @endif
                         <form method="POST" action="{{ route('admin.plugins.delete', $pluginId) }}" class="actions-form" onsubmit="return confirm('{{ __('Warning: Are you sure you want to permanently delete this extension files? This action is irreversible.') }}');">
                             @csrf
                             <button type="submit" class="btn btn-sm btn-danger">
@@ -97,12 +115,18 @@
                             </button>
                         </form>
                     @elseif($state === 'INSTALLED' || $state === 'DISABLED')
-                        <form method="POST" action="{{ route('admin.plugins.enable', $pluginId) }}" class="actions-form">
-                            @csrf
-                            <button type="submit" class="btn btn-sm btn-primary">
-                                <i class="bi bi-play-circle me-1"></i> {{ __('Activate extension') }}
+                        @if(!isset($requirementsHealth) || $requirementsHealth->isSatisfied())
+                            <form method="POST" action="{{ route('admin.plugins.enable', $pluginId) }}" class="actions-form">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-play-circle me-1"></i> {{ __('Activate extension') }}
+                                </button>
+                            </form>
+                        @else
+                            <button type="button" class="btn btn-sm btn-secondary disabled" disabled title="{{ $requirementsHealth->getSummaryMessage() }}">
+                                <i class="bi bi-slash-circle me-1"></i> {{ __('Activation blocked (missing prerequisites)') }}
                             </button>
-                        </form>
+                        @endif
                     @elseif($state === 'ACTIVE')
                         <form method="POST" action="{{ route('admin.plugins.disable', $pluginId) }}" class="actions-form" onsubmit="return confirm('{{ __('Confirm deactivation of :name?', ['name' => $manifest->getName()]) }}');">
                             @csrf
@@ -429,9 +453,17 @@
 
     <!-- Composer Packages Requirements -->
     @php
-        $composerReqs = method_exists($manifest, 'getComposerRequirements') ? $manifest->getComposerRequirements() : ($manifest->toArray()['requirements']['composer'] ?? []);
+        $composerPackages = isset($requirementsHealth) ? $requirementsHealth->getComposerPackages() : [];
+        if (empty($composerPackages)) {
+            $rawReqs = method_exists($manifest, 'getComposerRequirements') ? $manifest->getComposerRequirements() : ($manifest->toArray()['requirements']['composer'] ?? []);
+            foreach ($rawReqs as $pkg => $constraint) {
+                $composerPackages[(string) $pkg] = [
+                    'required_version' => (string) $constraint,
+                    'is_installed' => class_exists(\Composer\InstalledVersions::class) && \Composer\InstalledVersions::isInstalled((string) $pkg),
+                ];
+            }
+        }
     @endphp
-    @if(!empty($composerReqs))
     <div class="card card-outline card-info shadow-sm mb-4">
         <div class="card-header bg-white py-3">
             <h5 class="card-title fw-bold fs-6 mb-0">
@@ -442,57 +474,61 @@
             </small>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light fs-7 text-uppercase text-muted">
-                        <tr>
-                            <th>{{ __('Package') }}</th>
-                            <th>{{ __('Required Version') }}</th>
-                            <th>{{ __('Status in LCMS Core') }}</th>
-                            <th class="text-end pe-3">{{ __('Recommendation') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($composerReqs as $pkg => $constraint)
-                            @php
-                                $isInstalled = false;
-                                if (class_exists(\Composer\InstalledVersions::class)) {
-                                    $isInstalled = \Composer\InstalledVersions::isInstalled($pkg);
-                                }
-                            @endphp
+            @if(empty($composerPackages))
+                <div class="text-center text-muted py-4 small">
+                    <i class="bi bi-check2-circle text-success fs-5 d-block mb-1"></i>
+                    {{ __('This extension does not require any external Composer package.') }}
+                </div>
+            @else
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light fs-7 text-uppercase text-muted">
                             <tr>
-                                <td>
-                                    <strong><code>{{ $pkg }}</code></strong>
-                                </td>
-                                <td><code>{{ $constraint }}</code></td>
-                                <td>
-                                    @if($isInstalled)
-                                        <span class="badge text-bg-success px-2 py-1">
-                                            <i class="bi bi-check-circle me-1"></i> {{ __('Installed') }}
-                                        </span>
-                                    @else
-                                        <span class="badge text-bg-warning px-2 py-1">
-                                            <i class="bi bi-exclamation-triangle me-1"></i> {{ __('Not Installed') }}
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="text-end pe-3">
-                                    @if($isInstalled)
-                                        <span class="text-success small fw-semibold">
-                                            <i class="bi bi-check2"></i> {{ __('Ready') }}
-                                        </span>
-                                    @else
-                                        <code class="small text-danger bg-light px-2 py-1 rounded">composer require {{ $pkg }}</code>
-                                    @endif
-                                </td>
+                                <th>{{ __('Package') }}</th>
+                                <th>{{ __('Required Version') }}</th>
+                                <th>{{ __('Status in LCMS Core') }}</th>
+                                <th class="text-end pe-3">{{ __('Recommendation') }}</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @foreach($composerPackages as $pkg => $data)
+                                @php
+                                    $isInstalled = $data['is_installed'];
+                                    $constraint = $data['required_version'];
+                                @endphp
+                                <tr>
+                                    <td>
+                                        <strong><code>{{ $pkg }}</code></strong>
+                                    </td>
+                                    <td><code>{{ $constraint }}</code></td>
+                                    <td>
+                                        @if($isInstalled)
+                                            <span class="badge text-bg-success px-2 py-1">
+                                                <i class="bi bi-check-circle me-1"></i> {{ __('Installed') }}
+                                            </span>
+                                        @else
+                                            <span class="badge text-bg-warning px-2 py-1">
+                                                <i class="bi bi-exclamation-triangle me-1"></i> {{ __('Not Installed') }}
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        @if($isInstalled)
+                                            <span class="text-success small fw-semibold">
+                                                <i class="bi bi-check2"></i> {{ __('Ready') }}
+                                            </span>
+                                        @else
+                                            <code class="small text-danger bg-light px-2 py-1 rounded">composer require {{ $pkg }}</code>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
     </div>
-    @endif
 
     <!-- Reverse Dependents -->
     <div class="card card-outline card-secondary shadow-sm">

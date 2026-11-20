@@ -323,5 +323,24 @@
     "File uploaded successfully.": "File uploaded successfully.",
     "Media item not found or could not be deleted.": "Média introuvable ou impossible à supprimer.",
     "Media item deleted successfully.": "Média supprimé avec succès.",
-    "SEO settings saved successfully.": "Paramètres SEO enregistrés avec succès."
+    "SEO settings saved successfully.": "Paramètres SEO enregistrés avec succès.",
+
+    "Composer Packages Requirements": "Prérequis paquets Composer",
+    "PHP library dependencies required via Composer at the application/core level": "Dépendances de bibliothèques PHP requises via Composer au niveau de l'application / du noyau",
+    "This extension does not require any external Composer package.": "Cette extension ne requiert aucun paquet Composer externe.",
+    "Activation Blocked: Missing Prerequisites": "Activation bloquée : Prérequis manquants",
+    "Activation blocked (missing prerequisites)": "Activation bloquée (prérequis manquants)",
+    "Prerequisites missing": "Prérequis manquants",
+    "Ready": "Prêt",
+    "Installed": "Installé",
+    "Not Installed": "Non installé",
+    "Recommendation": "Recommandation",
+    "Package": "Paquet",
+    "Required Version": "Version requise",
+    "Status in LCMS Core": "Statut dans LCMS Core",
+    "All requirements (Composer and extensions) are satisfied.": "Tous les prérequis (Composer et extensions) sont satisfaits.",
+    "Missing Composer package(s): :packages. Run: :cmd": "Bibliothèque(s) Composer manquante(s) : :packages. Exécutez : :cmd",
+    "Missing plugin(s): :plugins": "Extension(s) introuvable(s) : :plugins",
+    "Inactive prerequisite plugin(s) to activate first: :plugins": "Extension(s) prérequise(s) inactive(s) à activer d'abord : :plugins",
+    "Cannot activate plugin ':id': :summary": "Impossible d'activer l'extension ':id' : :summary"
 }
