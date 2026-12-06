@@ -25,6 +25,7 @@ class PluginListCommand extends Command
 
     public function handle(PluginRegistry $registry): int
     {
+        $registry->getDiscovery()->discover();
         $plugins = $registry->getAll();
 
         if ($plugins->isEmpty()) {

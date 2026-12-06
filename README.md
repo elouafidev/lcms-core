@@ -13,7 +13,7 @@
   <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x%20%7C%2012.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-582%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-596%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -270,6 +270,7 @@ php artisan cms:theme:publish-assets --all
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+php artisan cms:plugin:cache   # ou simplement : php artisan optimize
 ```
 
 ---
@@ -298,7 +299,15 @@ php artisan cms:plugin:publish-assets lcmscore.blog
 
 # Exécuter les seeders de toutes les extensions actives
 php artisan cms:plugin:seed --all
+
+# Mettre en cache la découverte des extensions (production ; inclus dans `php artisan optimize`)
+php artisan cms:plugin:cache
+
+# Supprimer ce cache (inclus dans `php artisan optimize:clear`)
+php artisan cms:plugin:clear
 ```
+
+> **Cache de découverte :** sans cache, chaque requête rescanne `Plugins/` et revalide tous les `plugin.json`. Avec `cms:plugin:cache`, le démarrage lit un fichier PHP (`CMS_PLUGINS_CACHE`, par défaut `storage/framework/cache/cms_plugins.php`). Ce cache est réécrit automatiquement lors d'un import ZIP, d'une installation, d'une activation, d'une suppression et à l'ouverture de la liste des extensions dans l'admin. Si vous copiez une extension à la main sur le serveur, ouvrez cette liste ou relancez `cms:plugin:cache`.
 
 ### Gestion des Thèmes (`cms:theme:*`)
 ```bash

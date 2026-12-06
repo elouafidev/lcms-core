@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Core\Permissions\Services;
 
+use Core\Contracts\PluginInterface;
 use Core\Contracts\PluginManifestInterface;
 use Core\PluginRegistry\PluginRegistry;
 use Core\RBAC\Models\Permission;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Psr\Log\LoggerInterface;
@@ -14,10 +16,85 @@ use Throwable;
 
 class PluginPermissionSynchronizer
 {
+    public const FINGERPRINT_CACHE_KEY = 'cms.plugin_permissions.fingerprint';
+
     public function __construct(
         private readonly PluginRegistry $pluginRegistry,
-        private readonly ?LoggerInterface $logger = null
+        private readonly ?LoggerInterface $logger = null,
+        private readonly ?CacheRepository $cache = null
     ) {}
+
+    /**
+     * Fingerprint of the permissions declared by the given active plugins.
+     *
+     * @param  iterable<PluginInterface>  $activePlugins
+     */
+    public function fingerprint(iterable $activePlugins): string
+    {
+        $declared = [];
+        foreach ($activePlugins as $plugin) {
+            $manifest = $plugin->getManifest();
+            $declared[$manifest->getId()] = $manifest->getPermissions();
+        }
+        ksort($declared);
+
+        return hash('sha256', (string) json_encode($declared));
+    }
+
+    /**
+     * Boot-time safety net (P9-T7 / ADR-0011): permissions are synchronized on
+     * lifecycle transitions (activate, deactivate, uninstall, delete). At boot we
+     * only resynchronize when the set of active plugins or their declared
+     * permissions changed since the last synchronization, instead of writing to
+     * the database on every request.
+     *
+     * @param  iterable<PluginInterface>  $activePlugins
+     * @return bool true when a synchronization ran
+     */
+    public function syncIfChanged(iterable $activePlugins): bool
+    {
+        if ($this->cache === null) {
+            $this->syncAllActive();
+
+            return true;
+        }
+
+        $fingerprint = $this->fingerprint($activePlugins);
+
+        try {
+            if ($this->cache->get(self::FINGERPRINT_CACHE_KEY) === $fingerprint) {
+                return false;
+            }
+        } catch (Throwable $e) {
+            // Cache store unavailable: fall back to the safe (writing) path.
+            $this->logger?->warning('Plugin permission fingerprint unreadable, full resynchronization: '.$e->getMessage());
+            $this->syncAllActive();
+
+            return true;
+        }
+
+        if ($this->syncAllActive()) {
+            try {
+                $this->cache->forever(self::FINGERPRINT_CACHE_KEY, $fingerprint);
+            } catch (Throwable $e) {
+                $this->logger?->warning('Plugin permission fingerprint could not be stored: '.$e->getMessage());
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Force the next boot to resynchronize (e.g. after a lifecycle transition).
+     */
+    public function forgetFingerprint(): void
+    {
+        try {
+            $this->cache?->forget(self::FINGERPRINT_CACHE_KEY);
+        } catch (Throwable $e) {
+            $this->logger?->warning('Plugin permission fingerprint could not be cleared: '.$e->getMessage());
+        }
+    }
 
     /**
      * Synchronize permissions declared by a plugin manifest into the database.
@@ -104,10 +181,10 @@ class PluginPermissionSynchronizer
     /**
      * Synchronize permissions for all active plugins and purge orphaned permissions.
      */
-    public function syncAllActive(): void
+    public function syncAllActive(): bool
     {
         if (! $this->isTableReady()) {
-            return;
+            return false;
         }
 
         try {
@@ -121,8 +198,12 @@ class PluginPermissionSynchronizer
             }
 
             $this->cleanOrphans($activePluginIds);
+
+            return true;
         } catch (Throwable $e) {
             $this->logger?->error('Failed to sync all active plugin permissions: '.$e->getMessage());
+
+            return false;
         }
     }
 

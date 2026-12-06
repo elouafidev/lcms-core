@@ -99,7 +99,11 @@ class PluginPermissionsSyncTest extends TestCase
         ]);
     }
 
-    public function test_role_admin_views_display_plugin_permissions_and_clean_orphans(): void
+    /**
+     * P9-T7: the role forms are read-only. They hide orphaned plugin
+     * permissions but no longer purge them on GET; the synchronizer does.
+     */
+    public function test_role_admin_views_hide_orphans_without_writing_and_sync_purges_them(): void
     {
         /** @var User $user */
         $user = $this->createSuperAdmin();
@@ -120,15 +124,26 @@ class PluginPermissionsSyncTest extends TestCase
             'plugin_id' => 'lcmscore.ghost_plugin',
         ]);
 
-        // 2. Visit role create view
-        $response = $this->actingAs($user)->get('/admin/roles/create');
-        $response->assertOk();
+        // 2. Visit the role forms: orphans are hidden but nothing is written.
+        $role = Role::create(['name' => 'Éditeur', 'slug' => 'editor_t7', 'is_system' => false]);
 
-        // Orphan permission should be purged by cleanOrphans()
+        $create = $this->actingAs($user)->get('/admin/roles/create');
+        $create->assertOk();
+        $create->assertDontSee('ghost.perm');
+        $create->assertDontSee('weather.manage');
+
+        $edit = $this->actingAs($user)->get("/admin/roles/{$role->id}/edit");
+        $edit->assertOk();
+        $edit->assertDontSee('ghost.perm');
+
+        $this->assertDatabaseHas('permissions', ['slug' => 'ghost.perm']);
+        $this->assertDatabaseHas('permissions', ['slug' => 'weather.manage']);
+
+        // 3. The synchronizer (transition or boot resync) purges them:
+        // neither lcmscore.ghost_plugin nor lcmscore.weather is active.
+        app(PluginManager::class)->getPermissionSynchronizer()->syncAllActive();
+
         $this->assertDatabaseMissing('permissions', ['slug' => 'ghost.perm']);
-
-        // Active plugin permission should still be there if plugin is active
-        // But since lcmscore.weather is not active in this test, it was also cleaned as orphan!
         $this->assertDatabaseMissing('permissions', ['slug' => 'weather.manage']);
     }
 

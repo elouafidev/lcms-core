@@ -37,6 +37,60 @@ readonly class PluginManifest implements PluginManifestInterface
         private array $rawAttributes = []
     ) {}
 
+    /**
+     * Hydrate a manifest from already-validated data (a stored snapshot or the
+     * discovery cache). No validation happens here: callers must only pass
+     * arrays produced by {@see toArray()} on a manifest that was validated.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromArray(array $data, string $fallbackId = '', string $fallbackName = '', string $fallbackVersion = ''): self
+    {
+        /** @var array<string, string> $author */
+        $author = isset($data['author']) && is_array($data['author']) ? $data['author'] : [];
+
+        /** @var array<string, string> $compatibility */
+        $compatibility = isset($data['compatibility']) && is_array($data['compatibility']) ? $data['compatibility'] : [];
+
+        /** @var list<string> $providers */
+        $providers = isset($data['providers']) && is_array($data['providers']) ? array_values(array_filter($data['providers'], 'is_string')) : [];
+
+        /** @var array<string, string> $dependencies */
+        $dependencies = isset($data['dependencies']) && is_array($data['dependencies']) ? $data['dependencies'] : [];
+
+        /** @var list<string> $conflicts */
+        $conflicts = isset($data['conflicts']) && is_array($data['conflicts']) ? array_values(array_filter($data['conflicts'], 'is_string')) : [];
+
+        /** @var list<array{key: string, label: string}> $permissions */
+        $permissions = isset($data['permissions']) && is_array($data['permissions']) ? array_values($data['permissions']) : [];
+
+        /** @var array{web?: ?string, api?: ?string} $routes */
+        $routes = isset($data['routes']) && is_array($data['routes']) ? $data['routes'] : [];
+
+        /** @var array{psr-4?: array<string, string>} $autoload */
+        $autoload = isset($data['autoload']) && is_array($data['autoload']) ? $data['autoload'] : [];
+
+        /** @var array<string, mixed> $requirements */
+        $requirements = isset($data['requirements']) && is_array($data['requirements']) ? $data['requirements'] : [];
+
+        return new self(
+            id: isset($data['id']) && is_string($data['id']) ? $data['id'] : $fallbackId,
+            name: isset($data['name']) && is_string($data['name']) ? $data['name'] : $fallbackName,
+            version: isset($data['version']) && is_string($data['version']) ? $data['version'] : $fallbackVersion,
+            description: isset($data['description']) && is_string($data['description']) ? $data['description'] : '',
+            author: $author,
+            compatibility: $compatibility,
+            providers: $providers,
+            dependencies: $dependencies,
+            conflicts: $conflicts,
+            permissions: $permissions,
+            routes: $routes,
+            autoload: $autoload,
+            requirements: $requirements,
+            rawAttributes: $data
+        );
+    }
+
     public function getId(): string
     {
         return $this->id;

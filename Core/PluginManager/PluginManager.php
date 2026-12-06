@@ -75,6 +75,9 @@ class PluginManager
      */
     public function install(string $pluginId): PluginRecord
     {
+        // Lifecycle operations always read the disk, never the discovery cache.
+        $this->registry->getDiscovery()->discover();
+
         $existing = $this->registry->find($pluginId);
         $discovered = $this->registry->getDiscovered($pluginId);
 
@@ -130,6 +133,7 @@ class PluginManager
         }
 
         // Refresh the stored manifest from disk (persisted only if activation succeeds).
+        $this->registry->getDiscovery()->discover();
         $onDisk = $this->registry->getDiscovered($pluginId);
         if ($onDisk !== null) {
             $record->manifest = $onDisk->getManifest()->toArray();
@@ -498,7 +502,8 @@ class PluginManager
                 return;
             }
 
-            $this->registry->getDiscovery()->discover();
+            // Memoized / cached discovery: no disk scan per request (P9-T7).
+            $this->registry->getDiscovery()->all();
 
             $activePlugins = $this->registry->getActive();
             $orderedPlugins = $this->dependencyResolver->resolve($activePlugins, checkMissing: false);
@@ -510,7 +515,9 @@ class PluginManager
                 }
             }
 
-            $this->permissionSynchronizer->syncAllActive();
+            // Permissions are synchronized on lifecycle transitions; at boot only
+            // when the active set or its declared permissions changed (P9-T7).
+            $this->permissionSynchronizer->syncIfChanged($activePlugins);
         } catch (Throwable $e) {
             $this->logger?->warning('PluginManager boot skipped: Database not ready or unreachable ('.$e->getMessage().').');
         }

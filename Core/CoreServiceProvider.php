@@ -153,8 +153,14 @@ class CoreServiceProvider extends ServiceProvider
                 DisableTwoFactorCommand::class,
                 Console\Commands\UpdateKeygenCommand::class,
                 Console\Commands\UpdatePackageCommand::class,
+                Console\Commands\PluginCacheCommand::class,
+                Console\Commands\PluginClearCommand::class,
             ]);
         }
+
+        // `php artisan optimize` / `optimize:clear` also build / drop the plugin
+        // discovery cache (P9-T7 / ADR-0011).
+        $this->optimizes(optimize: 'cms:plugin:cache', clear: 'cms:plugin:clear', key: 'cms-plugins');
 
         $this->registerContentSanitizerDirectives();
 
