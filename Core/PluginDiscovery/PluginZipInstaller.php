@@ -7,6 +7,7 @@ namespace Core\PluginDiscovery;
 use Core\PluginDiscovery\DTO\PluginManifest;
 use Core\PluginDiscovery\Exceptions\InvalidPluginArchiveException;
 use Core\PluginRegistry\PluginRegistry;
+use Core\Support\Filesystem\DirectoryRemover;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
@@ -49,7 +50,7 @@ class PluginZipInstaller
         }
 
         $sandboxDir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'lcms_zip_'.Str::uuid()->toString();
-        if (! mkdir($sandboxDir, 0777, true) && ! is_dir($sandboxDir)) {
+        if (! mkdir($sandboxDir, 0700, true) && ! is_dir($sandboxDir)) {
             $zip->close();
             throw new RuntimeException("Impossible de créer le répertoire temporaire d'extraction.");
         }
@@ -60,6 +61,14 @@ class PluginZipInstaller
                 throw new InvalidPluginArchiveException("L'archive ZIP est vide.");
             }
 
+            // Zip-bomb limits (P9-T9 / ADR-0013), checked before any extraction.
+            $maxEntries = max(1, (int) config('cms.plugins.zip.max_entries', 5000));
+            if ($entryCount > $maxEntries) {
+                throw new InvalidPluginArchiveException("L'archive contient {$entryCount} entrées (maximum autorisé : {$maxEntries}).");
+            }
+            $maxBytes = max(1, (int) config('cms.plugins.zip.max_uncompressed_bytes', 104857600));
+            $totalBytes = 0;
+
             for ($i = 0; $i < $entryCount; $i++) {
                 $stat = $zip->statIndex($i);
                 if ($stat === false) {
@@ -67,6 +76,11 @@ class PluginZipInstaller
                 }
 
                 $entryName = $stat['name'];
+
+                $totalBytes += (int) $stat['size'];
+                if ($totalBytes > $maxBytes) {
+                    throw new InvalidPluginArchiveException("L'archive dépasse la taille décompressée maximale autorisée ({$maxBytes} octets).");
+                }
 
                 // Protection against Zip Slip directory traversal
                 if (
@@ -113,7 +127,7 @@ class PluginZipInstaller
             }
 
             if (! is_dir($pluginsBasePath)) {
-                mkdir($pluginsBasePath, 0777, true);
+                mkdir($pluginsBasePath, 0755, true);
             }
 
             if (is_dir($targetDir) && $overwrite) {
@@ -176,7 +190,7 @@ class PluginZipInstaller
     private function copyDirectory(string $source, string $destination): void
     {
         if (! is_dir($destination)) {
-            mkdir($destination, 0777, true);
+            mkdir($destination, 0755, true);
         }
 
         $items = scandir($source);
@@ -206,11 +220,9 @@ class PluginZipInstaller
             return;
         }
 
-        $files = array_diff(scandir($dir) ?: [], ['.', '..']);
-        foreach ($files as $file) {
-            $path = $dir.DIRECTORY_SEPARATOR.$file;
-            is_dir($path) ? $this->deleteDirectory($path) : unlink($path);
+        $failures = (new DirectoryRemover)->remove($dir);
+        if ($failures !== []) {
+            throw new RuntimeException('Suppression incomplète de ['.$dir.'] : '.implode(', ', array_slice($failures, 0, 10)).(count($failures) > 10 ? '…' : ''));
         }
-        rmdir($dir);
     }
 }

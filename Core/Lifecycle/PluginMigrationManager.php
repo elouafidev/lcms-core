@@ -7,12 +7,22 @@ namespace Core\Lifecycle;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
 class PluginMigrationManager
 {
     private const TABLE_NAME = 'cms_plugin_migrations';
+
+    /**
+     * @var array<string, Migration>
+     */
+    private array $instances = [];
+
+    public function __construct(
+        private readonly ?LoggerInterface $logger = null
+    ) {}
 
     /**
      * Run all pending migrations for a given plugin.
@@ -58,15 +68,57 @@ class PluginMigrationManager
 
                 $applied[] = $filename;
             } catch (Throwable $e) {
-                throw new RuntimeException(
-                    "Failed executing migration '{$filename}' for plugin '{$pluginId}': ".$e->getMessage(),
-                    (int) $e->getCode(),
-                    $e
-                );
+                // All-or-nothing per call (P9-T9 / ADR-0013): undo the migrations
+                // this call already applied, newest first. DDL is not
+                // transactional on every driver, so this is a compensation.
+                $notReverted = $this->compensate($pluginId, $migrationsDir, $applied);
+
+                $message = "Failed executing migration '{$filename}' for plugin '{$pluginId}': ".$e->getMessage();
+                if ($applied !== []) {
+                    $message .= $notReverted === []
+                        ? ' (rolled back: '.implode(', ', array_reverse($applied)).')'
+                        : ' (could NOT roll back: '.implode(', ', $notReverted).'; manual check required)';
+                }
+
+                throw new RuntimeException($message, (int) $e->getCode(), $e);
             }
         }
 
         return $applied;
+    }
+
+    /**
+     * Revert the given migrations (applied by the current call), newest first.
+     *
+     * @param  list<string>  $applied
+     * @return list<string> migrations that could not be reverted
+     */
+    private function compensate(string $pluginId, string $migrationsDir, array $applied): array
+    {
+        $notReverted = [];
+
+        foreach (array_reverse($applied) as $filename) {
+            try {
+                $migration = $this->resolveMigrationInstance($migrationsDir.'/'.$filename);
+                if (method_exists($migration, 'down')) {
+                    $migration->down();
+                }
+
+                DB::table(self::TABLE_NAME)
+                    ->where('plugin_id', $pluginId)
+                    ->where('migration', $filename)
+                    ->delete();
+            } catch (Throwable $rollbackError) {
+                $notReverted[] = $filename;
+                $this->logger?->critical("Plugin [{$pluginId}] migration [{$filename}] could not be rolled back after a failed install: {$rollbackError->getMessage()}", [
+                    'plugin_id' => $pluginId,
+                    'migration' => $filename,
+                    'exception' => $rollbackError,
+                ]);
+            }
+        }
+
+        return $notReverted;
     }
 
     /**
@@ -151,6 +203,18 @@ class PluginMigrationManager
     }
 
     private function resolveMigrationInstance(string $filePath): Migration
+    {
+        // A file declaring a named class cannot be required twice in one
+        // process (e.g. migrate then compensate): reuse the first instance.
+        $key = str_replace('\\', '/', $filePath);
+        if (isset($this->instances[$key])) {
+            return $this->instances[$key];
+        }
+
+        return $this->instances[$key] = $this->loadMigrationInstance($filePath);
+    }
+
+    private function loadMigrationInstance(string $filePath): Migration
     {
         $declaredClassesBefore = get_declared_classes();
 

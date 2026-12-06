@@ -113,6 +113,12 @@ class PluginController extends Controller
             $overwrite = $request->boolean('overwrite', false);
             $manifest = $this->zipInstaller->installArchive($file, $overwrite);
 
+            // Replacing an installed plugin: apply its new migrations and, if
+            // active, its new manifest and permissions (P9-T9 / ADR-0013).
+            if ($overwrite && $this->registry->isInstalled($manifest->getId())) {
+                $this->pluginManager->refreshInstalled($manifest->getId());
+            }
+
             $this->audit('plugin.uploaded', $manifest->getId(), [
                 'version' => $manifest->getVersion(),
                 'archive' => $file->getClientOriginalName(),

@@ -16,14 +16,19 @@ use Core\Lifecycle\PluginState;
 use Core\Permissions\PermissionRegistry;
 use Core\Permissions\Services\PluginPermissionSynchronizer;
 use Core\PluginManager\DTO\PluginRequirementsHealth;
+use Core\PluginManager\Exceptions\PluginProviderException;
 use Core\PluginManager\Exceptions\UnsatisfiedPluginRequirementsException;
 use Core\PluginRegistry\Models\PluginRecord;
 use Core\PluginRegistry\PluginRegistry;
 use Core\Recovery\PluginQuarantineHandler;
 use Core\Recovery\SafeModeManager;
+use Core\Support\Filesystem\DirectoryRemover;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use PDOException;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -114,7 +119,22 @@ class PluginManager
 
         // Migrations run the plugin's own code.
         $this->registry->getDiscovery()->registerAutoload($discovered);
-        $this->migrationManager->migrate($pluginId, $discovered->getPath());
+
+        try {
+            // All-or-nothing: the migration manager reverts what it applied.
+            $this->migrationManager->migrate($pluginId, $discovered->getPath());
+        } catch (Throwable $e) {
+            // Compensation (P9-T9 / ADR-0013): never leave a half-installed
+            // plugin in INSTALLED state.
+            $saved->delete();
+            $this->registry->getDiscovery()->unregisterAutoload($discovered);
+            $this->logger?->error("Installation of plugin '{$pluginId}' failed and was reverted: {$e->getMessage()}", [
+                'plugin_id' => $pluginId,
+                'exception' => $e,
+            ]);
+
+            throw new RuntimeException("Installation de l'extension '{$pluginId}' annulée : {$e->getMessage()}", 0, $e);
+        }
 
         return $saved;
     }
@@ -179,6 +199,19 @@ class PluginManager
             throw UnsatisfiedPluginRequirementsException::forPlugin($pluginId, $health);
         }
 
+        // Preflight (P9-T9 / ADR-0013): every declared provider must be
+        // loadable before the plugin is marked ACTIVE.
+        $this->registerAutoload($pluginId);
+        try {
+            foreach ($record->getManifest()->getProviders() as $providerClass) {
+                $this->assertProviderLoadable($pluginId, $providerClass);
+            }
+        } catch (PluginProviderException $e) {
+            $this->unregisterAutoload($pluginId);
+
+            throw $e;
+        }
+
         $record->state = PluginState::ACTIVE;
         $record->is_active = true;
         $record->error_message = null;
@@ -193,6 +226,17 @@ class PluginManager
 
         $this->registry->getDiscovery()->discover();
         $this->bootPlugin($record);
+
+        // The provider threw during register()/boot(): bootPlugin() quarantined
+        // it. Undo what activation registered and report the exact cause.
+        if ($record->state === PluginState::ERROR) {
+            $this->navigationRegistry->unregisterByPlugin($pluginId);
+            $this->permissionRegistry->unregisterByPlugin($pluginId);
+            $this->permissionSynchronizer->revokePlugin($pluginId);
+            $this->unregisterAutoload($pluginId);
+
+            throw PluginProviderException::bootFailed($pluginId, (string) $record->error_message);
+        }
 
         return $record;
     }
@@ -441,10 +485,7 @@ class PluginManager
         $this->permissionSynchronizer->revokePlugin($pluginId);
 
         // An inactive plugin's classes are no longer autoloadable (P9-T8 / ADR-0012).
-        $discovered = $this->registry->getDiscovered($pluginId);
-        if ($discovered !== null) {
-            $this->registry->getDiscovery()->unregisterAutoload($discovered);
-        }
+        $this->unregisterAutoload($pluginId);
 
         return $record;
     }
@@ -504,11 +545,22 @@ class PluginManager
             return;
         }
 
+        // Exact diagnostics (P9-T9 / ADR-0013): an unreachable database is the
+        // only case reported as such; any other failure is logged as an error
+        // with its real class and message.
         try {
             if (! Schema::hasTable('cms_plugins')) {
+                $this->logger?->info('PluginManager boot skipped: the cms_plugins table does not exist yet (run the migrations).');
+
                 return;
             }
+        } catch (QueryException|PDOException $e) {
+            $this->logger?->warning('PluginManager boot skipped: database unreachable ('.$e->getMessage().').', ['exception' => $e]);
 
+            return;
+        }
+
+        try {
             // Memoized / cached discovery: no disk scan per request (P9-T7).
             $this->registry->getDiscovery()->all();
 
@@ -526,7 +578,16 @@ class PluginManager
             // when the active set or its declared permissions changed (P9-T7).
             $this->permissionSynchronizer->syncIfChanged($activePlugins);
         } catch (Throwable $e) {
-            $this->logger?->warning('PluginManager boot skipped: Database not ready or unreachable ('.$e->getMessage().').');
+            // Individual provider failures are quarantined in bootPlugin(); this
+            // covers failures of the boot sequence itself (dependency graph,
+            // registry queries, permission sync). The site keeps serving.
+            $this->logger?->error(sprintf(
+                'PluginManager boot aborted by %s: %s (%s:%d)',
+                $e::class,
+                $e->getMessage(),
+                $e->getFile(),
+                $e->getLine()
+            ), ['exception' => $e]);
         }
     }
 
@@ -542,9 +603,10 @@ class PluginManager
 
         foreach ($manifest->getProviders() as $providerClass) {
             try {
-                if (class_exists($providerClass)) {
-                    $this->app->register($providerClass);
-                }
+                // A declared provider that cannot be loaded is an error, never
+                // silently skipped (P9-T9 / ADR-0013).
+                $this->assertProviderLoadable($plugin->id, $providerClass);
+                $this->app->register($providerClass);
             } catch (Throwable $e) {
                 $this->quarantineHandler->quarantine($plugin, $e, $providerClass);
 
@@ -632,6 +694,20 @@ class PluginManager
     }
 
     /**
+     * @throws PluginProviderException
+     */
+    private function assertProviderLoadable(string $pluginId, string $providerClass): void
+    {
+        if (! class_exists($providerClass)) {
+            throw PluginProviderException::missing($pluginId, $providerClass);
+        }
+
+        if (! is_subclass_of($providerClass, ServiceProvider::class)) {
+            throw PluginProviderException::notAServiceProvider($pluginId, $providerClass);
+        }
+    }
+
+    /**
      * Make a plugin's classes autoloadable (active plugins at boot/activation,
      * and explicit operations running the plugin's own code: install, seeding).
      */
@@ -640,6 +716,48 @@ class PluginManager
         $discovered = $this->registry->getDiscovered($pluginId);
         if ($discovered !== null) {
             $this->registry->getDiscovery()->registerAutoload($discovered);
+        }
+    }
+
+    /**
+     * Apply a new on-disk version of an installed plugin (ZIP import with
+     * overwrite, P9-T9 / ADR-0013): run its pending migrations (all-or-nothing)
+     * and, if it is active, refresh the stored manifest and its permissions.
+     */
+    public function refreshInstalled(string $pluginId): ?PluginRecord
+    {
+        $this->registry->getDiscovery()->discover();
+
+        $record = $this->registry->find($pluginId);
+        $discovered = $this->registry->getDiscovered($pluginId);
+        if ($record === null || $discovered === null) {
+            return $record;
+        }
+
+        $this->registry->getDiscovery()->registerAutoload($discovered);
+        $this->migrationManager->migrate($pluginId, $discovered->getPath());
+
+        $manifest = $discovered->getManifest();
+        $record->manifest = $manifest->toArray();
+        $record->version = $manifest->getVersion();
+        $record->name = $manifest->getName();
+        $record->save();
+
+        if ($record->is_active) {
+            $this->permissionRegistry->registerFromManifest($manifest);
+            $this->permissionSynchronizer->syncPlugin($manifest);
+        } else {
+            $this->unregisterAutoload($pluginId);
+        }
+
+        return $record;
+    }
+
+    public function unregisterAutoload(string $pluginId): void
+    {
+        $discovered = $this->registry->getDiscovered($pluginId);
+        if ($discovered !== null) {
+            $this->registry->getDiscovery()->unregisterAutoload($discovered);
         }
     }
 
@@ -654,18 +772,11 @@ class PluginManager
             return;
         }
 
-        $files = array_diff(scandir($dir) ?: [], ['.', '..']);
-        foreach ($files as $file) {
-            $path = $dir.DIRECTORY_SEPARATOR.$file;
-            if (is_dir($path)) {
-                $this->deleteDirectoryRecursively($path);
-            } else {
-                @chmod($path, 0777);
-                unlink($path);
-            }
+        // Report locked / undeletable files instead of failing silently
+        // (e.g. files held open on Windows) (P9-T9 / ADR-0013).
+        $failures = (new DirectoryRemover)->remove($dir);
+        if ($failures !== []) {
+            throw new RuntimeException('Suppression incomplète du dossier de l\'extension : '.implode(', ', array_slice($failures, 0, 10)).(count($failures) > 10 ? '…' : '').'. Fermez les fichiers ouverts puis réessayez.');
         }
-
-        @chmod($dir, 0777);
-        rmdir($dir);
     }
 }

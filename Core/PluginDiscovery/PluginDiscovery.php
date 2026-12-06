@@ -331,6 +331,15 @@ class PluginDiscovery
                 state: 'AVAILABLE'
             );
 
+            // Two directories declaring the same id: keep the first one found
+            // (directory order) and report the conflict (P9-T9 / ADR-0013).
+            $existing = $discovered[$manifest->getId()] ?? null;
+            if ($existing !== null) {
+                $this->logger?->error("Plugin discovery: duplicate id '{$manifest->getId()}' declared in [{$normalizedPluginDir}] ignored; already provided by [{$existing->getPath()}].");
+
+                return;
+            }
+
             $discovered[$manifest->getId()] = $discoveredPlugin;
         } catch (Throwable $e) {
             $this->logger?->warning("Plugin discovery skipped invalid manifest at '{$manifestPath}': {$e->getMessage()}");
