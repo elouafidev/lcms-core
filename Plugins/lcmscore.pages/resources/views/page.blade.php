@@ -31,7 +31,7 @@
             @endif
 
             <div class="content">
-                {!! $page->content !!}
+                @safeHtml($page->content)
             </div>
         </article>
     </div>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Menus\Services;
 
+use Core\Contracts\ContentSanitizerInterface;
 use Core\Hooks\HookManager;
 use Core\PluginRegistry\PluginRegistry;
 use Illuminate\Database\Eloquent\Collection;
@@ -14,7 +15,8 @@ class MenuRenderer
 {
     public function __construct(
         private PluginRegistry $registry,
-        private ?HookManager $hookManager = null
+        private ?HookManager $hookManager = null,
+        private ?ContentSanitizerInterface $sanitizer = null
     ) {}
 
     /**
@@ -80,7 +82,7 @@ class MenuRenderer
             return '';
         }
 
-        $url = htmlspecialchars($item->url, ENT_QUOTES, 'UTF-8');
+        $url = htmlspecialchars($this->sanitizer()->sanitizeUrl($item->url), ENT_QUOTES, 'UTF-8');
         $title = htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8');
         $target = htmlspecialchars($item->target ?: '_self', ENT_QUOTES, 'UTF-8');
 
@@ -107,5 +109,10 @@ class MenuRenderer
         $html .= '</li>';
 
         return $html;
+    }
+
+    private function sanitizer(): ContentSanitizerInterface
+    {
+        return $this->sanitizer ??= app(ContentSanitizerInterface::class);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Blocks\Http\Controllers;
 
+use Core\Contracts\ContentSanitizerInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -78,7 +79,7 @@ class AdminBlockController extends Controller
     /**
      * Store a newly created block.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ContentSanitizerInterface $sanitizer): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -99,7 +100,7 @@ class AdminBlockController extends Controller
             $slug = $originalSlug.'-'.$counter++;
         }
 
-        $contentData = $this->normalizeContent($request, $validated['type']);
+        $contentData = $this->sanitizeContent($this->normalizeContent($request, $validated['type']), $sanitizer);
 
         Block::create([
             'name' => $validated['name'],
@@ -141,7 +142,7 @@ class AdminBlockController extends Controller
     /**
      * Update an existing block.
      */
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(Request $request, int $id, ContentSanitizerInterface $sanitizer): RedirectResponse
     {
         /** @var Block $block */
         $block = Block::query()->findOrFail($id);
@@ -159,7 +160,7 @@ class AdminBlockController extends Controller
             ? Str::slug($validated['slug'])
             : Str::slug($validated['name']);
 
-        $contentData = $this->normalizeContent($request, $validated['type']);
+        $contentData = $this->sanitizeContent($this->normalizeContent($request, $validated['type']), $sanitizer);
 
         $block->update([
             'name' => $validated['name'],
@@ -220,6 +221,23 @@ class AdminBlockController extends Controller
             .'</div></body></html>';
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=utf-8']);
+    }
+
+    /**
+     * Neutralise author-provided HTML stored in a block (ADR-0008): the "html" field of
+     * custom_html blocks goes through the custom HTML profile. URL fields are neutralised
+     * at render time by the block templates (@safeUrl / sanitizeUrl()).
+     *
+     * @param  array<string, mixed>  $content
+     * @return array<string, mixed>
+     */
+    private function sanitizeContent(array $content, ContentSanitizerInterface $sanitizer): array
+    {
+        if (isset($content['html']) && is_string($content['html'])) {
+            $content['html'] = $sanitizer->sanitizeCustomHtml($content['html']);
+        }
+
+        return $content;
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Pages\Http\Controllers;
 
+use Core\Contracts\ContentSanitizerInterface;
 use Core\Http\Controllers\Controller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -79,7 +80,7 @@ class AdminPageController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse|RedirectResponse
+    public function store(Request $request, ContentSanitizerInterface $sanitizer): JsonResponse|RedirectResponse
     {
         /** @var array{title: string, slug?: ?string, content?: ?string, status?: ?string, is_published?: ?bool, parent_id?: ?int, template?: ?string, featured_image?: ?string, published_at?: ?string} $validated */
         $validated = $request->validate([
@@ -106,7 +107,7 @@ class AdminPageController extends Controller
         $page = Page::query()->create([
             'title' => $validated['title'],
             'slug' => $slug,
-            'content' => $validated['content'] ?? null,
+            'content' => isset($validated['content']) ? $sanitizer->sanitizeRichText((string) $validated['content']) : null,
             'status' => $status,
             'is_published' => $isPublished,
             'parent_id' => isset($validated['parent_id']) ? (int) $validated['parent_id'] : null,
@@ -154,7 +155,7 @@ class AdminPageController extends Controller
         ]);
     }
 
-    public function update(Request $request, int|string $id): JsonResponse|RedirectResponse
+    public function update(Request $request, int|string $id, ContentSanitizerInterface $sanitizer): JsonResponse|RedirectResponse
     {
         /** @var Page|null $page */
         $page = is_numeric($id)
@@ -200,7 +201,7 @@ class AdminPageController extends Controller
         $page->fill([
             'title' => $validated['title'],
             'slug' => $slug,
-            'content' => $validated['content'] ?? null,
+            'content' => isset($validated['content']) ? $sanitizer->sanitizeRichText((string) $validated['content']) : null,
             'status' => $status,
             'is_published' => $isPublished,
             'parent_id' => $parentId,

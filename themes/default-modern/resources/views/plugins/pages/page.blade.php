@@ -8,7 +8,7 @@
         <h1 class="cms-page-title">{{ $page->title }}</h1>
     </header>
     <div class="cms-page-body">
-        {!! $page->content !!}
+        @safeHtml($page->content)
     </div>
 </article>
 @endsection

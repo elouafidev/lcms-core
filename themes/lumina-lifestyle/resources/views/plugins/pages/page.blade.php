@@ -30,7 +30,7 @@
             @endif
 
             <div class="lumina-page-content fs-5 text-dark" style="line-height: 1.85;">
-                {!! $page->content !!}
+                @safeHtml($page->content)
             </div>
         </article>
     </div>

@@ -71,7 +71,7 @@
 
             <!-- Article Body Content -->
             <div class="lumina-article-content fs-5 text-dark mb-5" style="line-height: 1.85;">
-                {!! $post->content !!}
+                @safeHtml($post->content)
             </div>
 
             <!-- Tags -->

@@ -137,30 +137,49 @@ class SearchEngine
     /**
      * Generate a contextual text snippet with the searched keyword highlighted.
      */
+    /**
+     * Build a search snippet that is SAFE to output raw (P9-T4, ADR-0008).
+     *
+     * The source text is stripped of tags and entity-decoded, then every
+     * fragment is HTML-escaped; the only markup the result can ever contain
+     * is the <mark> element this method adds around matches.
+     */
     public function generateSnippet(string $rawContent, string $term, int $radius = 80): string
     {
-        $clean = strip_tags($rawContent);
-        $clean = preg_replace('/\s+/', ' ', $clean) ?? $clean;
+        $clean = html_entity_decode(strip_tags($rawContent), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $clean = trim(preg_replace('/\s+/u', ' ', $clean) ?? $clean);
 
-        $pos = mb_stripos($clean, $term);
+        $pos = $term === '' ? false : mb_stripos($clean, $term);
         if ($pos === false) {
-            return Str::limit($clean, 140);
+            return $this->escapeSnippet(Str::limit($clean, 140));
         }
 
         $start = max(0, $pos - $radius);
         $length = mb_strlen($term) + ($radius * 2);
         $snippet = mb_substr($clean, $start, $length);
 
-        if ($start > 0) {
-            $snippet = '...'.$snippet;
-        }
-        if (($start + $length) < mb_strlen($clean)) {
-            $snippet .= '...';
+        $prefix = $start > 0 ? '...' : '';
+        $suffix = ($start + $length) < mb_strlen($clean) ? '...' : '';
+
+        $parts = preg_split('/('.preg_quote($term, '/').')/iu', $snippet, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            return $this->escapeSnippet($prefix.$snippet.$suffix);
         }
 
-        // Highlight matched keyword
-        $escapedTerm = preg_quote($term, '/');
+        $html = '';
+        foreach ($parts as $index => $part) {
+            $escaped = $this->escapeSnippet($part);
+            // Odd indexes are the captured matches.
+            $html .= $index % 2 === 1
+                ? '<mark class="bg-warning-subtle text-dark px-1 rounded">'.$escaped.'</mark>'
+                : $escaped;
+        }
 
-        return preg_replace('/('.$escapedTerm.')/iu', '<mark class="bg-warning-subtle text-dark px-1 rounded">$1</mark>', $snippet) ?? $snippet;
+        return $this->escapeSnippet($prefix).$html.$this->escapeSnippet($suffix);
+    }
+
+    private function escapeSnippet(string $text): string
+    {
+        return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }

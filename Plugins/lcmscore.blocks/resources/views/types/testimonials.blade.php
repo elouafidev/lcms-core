@@ -28,7 +28,7 @@
                         </p>
                         <div class="d-flex align-items-center gap-3 pt-3 border-top mt-auto">
                             @if(!empty($item['avatar']))
-                                <img src="{{ $item['avatar'] }}" alt="{{ $item['author'] ?? '' }}" class="rounded-circle shadow-xs" style="width: 44px; height: 44px; object-fit: cover;">
+                                <img src="@safeUrl($item['avatar'])" alt="{{ $item['author'] ?? '' }}" class="rounded-circle shadow-xs" style="width: 44px; height: 44px; object-fit: cover;">
                             @else
                                 <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 44px; height: 44px;">
                                     {{ substr($item['author'] ?? 'U', 0, 1) }}

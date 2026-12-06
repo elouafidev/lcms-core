@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Blog\Http\Controllers;
 
 use Carbon\Carbon;
+use Core\Contracts\ContentSanitizerInterface;
 use Core\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -86,7 +87,7 @@ class AdminPostController extends Controller
     /**
      * Store a newly created post.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ContentSanitizerInterface $sanitizer): RedirectResponse
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -126,6 +127,7 @@ class AdminPostController extends Controller
             $publishedAt = now();
         }
 
+        $validated['content'] = $sanitizer->sanitizeRichText((string) $validated['content']);
         $readingTime = Post::calculateReadingTime($validated['content']);
 
         /** @var Post $post */
@@ -175,7 +177,7 @@ class AdminPostController extends Controller
     /**
      * Update an existing post.
      */
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(Request $request, int $id, ContentSanitizerInterface $sanitizer): RedirectResponse
     {
         /** @var Post $post */
         $post = Post::query()->findOrFail($id);
@@ -207,6 +209,7 @@ class AdminPostController extends Controller
             $publishedAt = $post->published_at ?? now();
         }
 
+        $validated['content'] = $sanitizer->sanitizeRichText((string) $validated['content']);
         $readingTime = Post::calculateReadingTime($validated['content']);
 
         $post->update([

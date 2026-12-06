@@ -45,11 +45,16 @@
                                 a.className = 'list-group-item list-group-item-action py-2 px-3 border-0 border-bottom';
                                 a.innerHTML = `
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="fw-semibold text-dark text-truncate">${item.title}</span>
-                                        <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.7rem;">${item.type_label}</span>
+                                        <span class="fw-semibold text-dark text-truncate" data-field="title"></span>
+                                        <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.7rem;" data-field="type_label"></span>
                                     </div>
-                                    <div class="text-muted text-truncate" style="font-size: 0.8rem;">${item.snippet}</div>
+                                    <div class="text-muted text-truncate" style="font-size: 0.8rem;" data-field="snippet"></div>
                                 `;
+                                // Untrusted fields are set as text; the snippet is escaped server-side
+                                // (SearchEngine::generateSnippet) and only carries <mark> highlights.
+                                a.querySelector('[data-field="title"]').textContent = item.title;
+                                a.querySelector('[data-field="type_label"]').textContent = item.type_label;
+                                a.querySelector('[data-field="snippet"]').innerHTML = item.snippet;
                                 content.appendChild(a);
                             });
 

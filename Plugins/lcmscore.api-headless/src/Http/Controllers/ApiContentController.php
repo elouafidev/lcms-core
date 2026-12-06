@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\ApiHeadless\Http\Controllers;
 
+use Core\Contracts\ContentSanitizerInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -39,7 +40,7 @@ class ApiContentController extends Controller
     /**
      * List published pages with search and pagination.
      */
-    public function pages(Request $request): JsonResponse
+    public function pages(Request $request, ContentSanitizerInterface $sanitizer): JsonResponse
     {
         if (! class_exists(Page::class) || ! Schema::hasTable('plugin_pages')) {
             return response()->json(['success' => false, 'message' => 'Module Pages non disponible.', 'data' => []], 404);
@@ -61,7 +62,7 @@ class ApiContentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $pages->items(),
+            'data' => array_map(fn (Page $page): Page => $this->withSanitizedContent($page, $sanitizer), $pages->items()),
             'meta' => [
                 'current_page' => $pages->currentPage(),
                 'last_page' => $pages->lastPage(),
@@ -73,7 +74,7 @@ class ApiContentController extends Controller
     /**
      * Return detailed published page by slug.
      */
-    public function page(string $slug): JsonResponse
+    public function page(string $slug, ContentSanitizerInterface $sanitizer): JsonResponse
     {
         if (! class_exists(Page::class) || ! Schema::hasTable('plugin_pages')) {
             return response()->json(['success' => false, 'message' => 'Module Pages non disponible.'], 404);
@@ -88,14 +89,14 @@ class ApiContentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $page,
+            'data' => $this->withSanitizedContent($page, $sanitizer),
         ]);
     }
 
     /**
      * List published blog posts with category and tag filters.
      */
-    public function posts(Request $request): JsonResponse
+    public function posts(Request $request, ContentSanitizerInterface $sanitizer): JsonResponse
     {
         if (! class_exists(Post::class) || ! Schema::hasTable('plugin_blog_posts')) {
             return response()->json(['success' => false, 'message' => 'Module Blog non disponible.', 'data' => []], 404);
@@ -126,7 +127,7 @@ class ApiContentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $posts->items(),
+            'data' => array_map(fn (Post $post): Post => $this->withSanitizedContent($post, $sanitizer), $posts->items()),
             'meta' => [
                 'current_page' => $posts->currentPage(),
                 'last_page' => $posts->lastPage(),
@@ -138,14 +139,14 @@ class ApiContentController extends Controller
     /**
      * Return single published blog post by slug.
      */
-    public function post(string $slug): JsonResponse
+    public function post(string $slug, ContentSanitizerInterface $sanitizer): JsonResponse
     {
         if (! class_exists(Post::class) || ! Schema::hasTable('plugin_blog_posts')) {
             return response()->json(['success' => false, 'message' => 'Module Blog non disponible.'], 404);
         }
 
         /** @var Post|null $post */
-        $post = Post::queryPublished()->with(['category', 'tags', 'author'])->where('slug', $slug)->first();
+        $post = Post::queryPublished()->with(['category', 'tags', 'author:id,name'])->where('slug', $slug)->first();
 
         if ($post === null) {
             return response()->json(['success' => false, 'message' => 'Article introuvable ou non publié.'], 404);
@@ -153,7 +154,7 @@ class ApiContentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $post,
+            'data' => $this->withSanitizedContent($post, $sanitizer),
         ]);
     }
 
@@ -182,7 +183,7 @@ class ApiContentController extends Controller
     /**
      * Return content block JSON data by block slug.
      */
-    public function block(string $slug): JsonResponse
+    public function block(string $slug, ContentSanitizerInterface $sanitizer): JsonResponse
     {
         if (! class_exists(Block::class) || ! Schema::hasTable('plugin_blocks')) {
             return response()->json(['success' => false, 'message' => 'Module Blocs non disponible.'], 404);
@@ -197,7 +198,34 @@ class ApiContentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $block,
+            'data' => $this->withSanitizedBlock($block, $sanitizer),
         ]);
+    }
+
+    /**
+     * Never expose author-provided HTML unsanitized to headless consumers (ADR-0008).
+     * The model is only modified in memory: nothing is persisted.
+     *
+     * @template TModel of Page|Post
+     *
+     * @param  TModel  $model
+     * @return TModel
+     */
+    private function withSanitizedContent(Page|Post $model, ContentSanitizerInterface $sanitizer): Page|Post
+    {
+        $model->setAttribute('content', $sanitizer->sanitizeRichText($model->getAttribute('content')));
+
+        return $model;
+    }
+
+    private function withSanitizedBlock(Block $block, ContentSanitizerInterface $sanitizer): Block
+    {
+        $content = $block->getAttribute('content');
+        if (is_array($content) && isset($content['html']) && is_string($content['html'])) {
+            $content['html'] = $sanitizer->sanitizeCustomHtml($content['html']);
+            $block->setAttribute('content', $content);
+        }
+
+        return $block;
     }
 }

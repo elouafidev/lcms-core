@@ -95,6 +95,7 @@
                             </a>
                         </h2>
                         <p class="text-secondary small mb-3" style="line-height: 1.6;">
+                            {{-- Trusted: escaped by SearchEngine::generateSnippet(), only <mark> markup added (ADR-0008). --}}
                             {!! $result->snippet !!}
                         </p>
                         <div>

@@ -122,7 +122,7 @@
                             <h5 class="fw-bold mb-1">{{ __('Glissez et déposez vos fichiers ici') }}</h5>
                             <p class="text-muted small mb-3">{{ __('ou cliquez pour parcourir les dossiers de votre ordinateur') }}</p>
                             <div>
-                                <input type="file" id="lcmsPickerFileInput" class="d-none" accept="image/*,.pdf,.svg">
+                                <input type="file" id="lcmsPickerFileInput" class="d-none" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf">
                                 <button type="button" class="btn btn-primary px-4 rounded-pill" onclick="document.getElementById('lcmsPickerFileInput').click()">
                                     <i class="bi bi-folder2-open me-1"></i> {{ __('Choisir un fichier') }}
                                 </button>

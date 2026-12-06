@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Architecture;
 
+use Core\Contracts\ContentSanitizerInterface;
 use Core\Contracts\HookSubscriberInterface;
 use Core\Contracts\MediaStorageInterface;
 use Core\Contracts\NavigationItemContract;
@@ -29,6 +30,7 @@ class ContractsArchitectureTest extends TestCase
         HookSubscriberInterface::class,
         NavigationItemContract::class,
         MediaStorageInterface::class,
+        ContentSanitizerInterface::class,
         ThemeInterface::class,
         ThemeManifestInterface::class,
     ];
