@@ -48,6 +48,11 @@ class InvalidManifestException extends RuntimeException
         return new self("Invalid plugin manifest: '{$field}' has an invalid version constraint '{$constraint}' (Composer syntax expected, e.g. '^2.0').");
     }
 
+    public static function providerOutsideAutoload(string $provider): self
+    {
+        return new self("Provider '{$provider}' is not under any PSR-4 prefix declared in 'autoload'.");
+    }
+
     public static function invalidReference(string $field, string $reference): self
     {
         return new self("Invalid plugin manifest: '{$field}' references an invalid identifier '{$reference}'.");

@@ -17,6 +17,12 @@ return [
         'path' => env('CMS_PLUGINS_PATH', base_path('Plugins')),
         'cache_path' => env('CMS_PLUGINS_CACHE', storage_path('framework/cache/cms_plugins.php')),
         'autoload' => env('CMS_PLUGINS_AUTOLOAD', true),
+
+        // ZIP import limits (P9-T9 / ADR-0013): zip-bomb protection.
+        'zip' => [
+            'max_entries' => (int) env('CMS_PLUGINS_ZIP_MAX_ENTRIES', 5000),
+            'max_uncompressed_bytes' => (int) env('CMS_PLUGINS_ZIP_MAX_BYTES', 104857600), // 100 MiB
+        ],
     ],
 
     'themes' => [

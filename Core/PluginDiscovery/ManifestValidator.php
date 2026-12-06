@@ -120,6 +120,7 @@ class ManifestValidator
         }
 
         $this->assertSecurityPathIntegrity($routes, $autoload);
+        $this->assertProvidersMatchAutoload($providers, $autoload);
 
         return new PluginManifest(
             id: $id,
@@ -137,6 +138,41 @@ class ManifestValidator
             requirements: $requirements,
             rawAttributes: $data
         );
+    }
+
+    /**
+     * A plugin that declares PSR-4 autoloading must ship its providers under
+     * one of those prefixes (P9-T9 / ADR-0013): a provider outside it could not
+     * be loaded once autoloading is limited to active plugins.
+     *
+     * @param  list<string>  $providers
+     * @param  array{psr-4?: array<string, string>}  $autoload
+     */
+    private function assertProvidersMatchAutoload(array $providers, array $autoload): void
+    {
+        $prefixes = array_map(
+            static fn (string $prefix): string => trim($prefix, '\\').'\\',
+            array_keys($autoload['psr-4'] ?? [])
+        );
+
+        if ($prefixes === []) {
+            return;
+        }
+
+        foreach ($providers as $provider) {
+            $normalized = ltrim($provider, '\\');
+            $covered = false;
+            foreach ($prefixes as $prefix) {
+                if (str_starts_with($normalized, $prefix)) {
+                    $covered = true;
+                    break;
+                }
+            }
+
+            if (! $covered) {
+                throw InvalidManifestException::providerOutsideAutoload($provider);
+            }
+        }
     }
 
     /**
