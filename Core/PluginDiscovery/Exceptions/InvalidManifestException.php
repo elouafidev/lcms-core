@@ -42,4 +42,14 @@ class InvalidManifestException extends RuntimeException
     {
         return new self("Invalid plugin manifest: Field '{$field}' must be of type '{$expectedType}'.");
     }
+
+    public static function invalidConstraint(string $field, string $constraint): self
+    {
+        return new self("Invalid plugin manifest: '{$field}' has an invalid version constraint '{$constraint}' (Composer syntax expected, e.g. '^2.0').");
+    }
+
+    public static function invalidReference(string $field, string $reference): self
+    {
+        return new self("Invalid plugin manifest: '{$field}' references an invalid identifier '{$reference}'.");
+    }
 }

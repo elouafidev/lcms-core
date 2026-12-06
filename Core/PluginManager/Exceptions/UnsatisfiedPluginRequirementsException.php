@@ -32,6 +32,20 @@ class UnsatisfiedPluginRequirementsException extends RuntimeException
         return new self($pluginId, $health);
     }
 
+    public static function forInstallation(string $pluginId, PluginRequirementsHealth $health): self
+    {
+        $translated = __("Cannot install plugin ':id': :summary", [
+            'id' => $pluginId,
+            'summary' => $health->getSummaryMessage(),
+        ]);
+
+        return new self(
+            $pluginId,
+            $health,
+            is_string($translated) ? $translated : "Cannot install plugin '{$pluginId}': {$health->getSummaryMessage()}"
+        );
+    }
+
     public function getPluginId(): string
     {
         return $this->pluginId;

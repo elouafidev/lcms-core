@@ -13,7 +13,7 @@
   <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x%20%7C%2012.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-543%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-582%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -351,8 +351,8 @@ Chaque plugin est logé dans son propre sous-dossier au sein de `Plugins/{id}/` 
     "homepage": "https://lcmscore.test"
   },
   "compatibility": {
-    "php": "^8.2",
-    "lcms": "^2.0"
+    "php": "^8.3",
+    "cms": "^2.0"
   },
   "autoload": {
     "psr-4": {
@@ -363,7 +363,7 @@ Chaque plugin est logé dans son propre sous-dossier au sein de `Plugins/{id}/` 
     "Plugins\\MonPlugin\\Providers\\MonPluginServiceProvider"
   ],
   "dependencies": {
-    "lcmscore.media-library": "^1.0"
+    "lcmscore.media-library": "^2.0"
   },
   "conflicts": [],
   "requirements": {
@@ -383,6 +383,14 @@ Chaque plugin est logé dans son propre sous-dossier au sein de `Plugins/{id}/` 
   }
 }
 ```
+
+**Règles de version (vérifiées à l'installation et à l'activation, syntaxe Composer : `^`, `~`, `>=`, `||`…) :**
+
+- **`compatibility`** : `cms` (version du Core), `php` et `laravel` sont comparés aux versions réelles. Une extension incompatible n'est ni installée, ni activée, et ses migrations ne sont jamais exécutées. Les autres clés sont ignorées.
+- **`dependencies`** : chaque extension requise doit être active **et** dans une version qui satisfait la contrainte.
+- **`conflicts`** : liste d'identifiants. L'activation est refusée si une extension en conflit est active, que le conflit soit déclaré par l'une ou par l'autre.
+- **`requirements.composer`** : le paquet (`vendor/paquet`) ou l'extension PHP (`ext-nom`) doit être installé dans une version compatible.
+- **Manifeste refusé** dès la découverte si une contrainte est invalide, si un identifiant est mal formé ou si l'extension se référence elle-même.
 
 ---
 

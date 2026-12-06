@@ -286,13 +286,52 @@
                 <div class="card-body">
                     <div class="mb-3">
                         <h6 class="text-uppercase text-muted fw-bold fs-7 mb-1">{{ __('System Compatibility') }}</h6>
-                        @php $compat = $manifest->getCompatibility(); @endphp
+                        @php
+                            $compat = $manifest->getCompatibility();
+                            $compatHealth = isset($requirementsHealth) ? $requirementsHealth->getCompatibility() : [];
+                        @endphp
                         @if(empty($compat))
                             <p class="text-muted small fst-italic mb-0">{{ __('No declared constraints') }}</p>
                         @else
                             <ul class="list-unstyled mb-0 small">
                                 @foreach($compat as $key => $version)
-                                    <li><i class="bi bi-check2-circle text-success me-1"></i> <strong>{{ $key }}</strong>: <code>{{ $version }}</code></li>
+                                    @php $check = $compatHealth[$key] ?? null; @endphp
+                                    <li>
+                                        @if($check === null || ! $check['checked'])
+                                            <i class="bi bi-dash-circle text-secondary me-1"></i>
+                                        @elseif($check['satisfied'])
+                                            <i class="bi bi-check2-circle text-success me-1"></i>
+                                        @else
+                                            <i class="bi bi-x-circle text-danger me-1"></i>
+                                        @endif
+                                        <strong>{{ $key }}</strong>: <code>{{ $version }}</code>
+                                        @if($check !== null && $check['checked'])
+                                            <span class="{{ $check['satisfied'] ? 'text-muted' : 'text-danger fw-semibold' }}">
+                                                ({{ __('installed') }} {{ $check['current'] }}{{ $check['satisfied'] ? '' : ' — '.__('incompatible') }})
+                                            </span>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+
+                        @php $conflictsHealth = isset($requirementsHealth) ? $requirementsHealth->getConflicts() : []; @endphp
+                        @if(! empty($conflictsHealth))
+                            <h6 class="text-uppercase text-muted fw-bold fs-7 mb-1 mt-3">{{ __('Conflicts') }}</h6>
+                            <ul class="list-unstyled mb-0 small">
+                                @foreach($conflictsHealth as $conflictId => $conflict)
+                                    <li>
+                                        <i class="bi {{ $conflict['is_active'] ? 'bi-exclamation-octagon text-danger' : 'bi-slash-circle text-secondary' }} me-1"></i>
+                                        <code>{{ $conflictId }}</code>
+                                        @if($conflict['is_active'])
+                                            <span class="text-danger fw-semibold">— {{ __('active: deactivate it first') }}</span>
+                                        @else
+                                            <span class="text-muted">— {{ __('inactive') }}</span>
+                                        @endif
+                                        @if($conflict['declared_by'] !== $pluginId)
+                                            <span class="text-muted">({{ __('declared by :id', ['id' => $conflict['declared_by']]) }})</span>
+                                        @endif
+                                    </li>
                                 @endforeach
                             </ul>
                         @endif
@@ -402,14 +441,14 @@
                                         'satisfied' => 'badge-active',
                                         'disabled' => 'badge-disabled',
                                         'available' => 'badge-available',
-                                        'missing' => 'badge-error',
+                                        'missing', 'incompatible' => 'badge-error',
                                         default => 'badge-available',
                                     };
                                     $bsBadgeDep = match($dep['status']) {
                                         'satisfied' => 'text-bg-success',
                                         'disabled' => 'text-bg-warning',
                                         'available' => 'text-bg-secondary',
-                                        'missing' => 'text-bg-danger',
+                                        'missing', 'incompatible' => 'text-bg-danger',
                                         default => 'text-bg-secondary',
                                     };
                                     $labelDep = match($dep['status']) {
@@ -417,6 +456,7 @@
                                         'disabled' => __('Installed but Inactive'),
                                         'available' => __('Available uninstalled'),
                                         'missing' => __('Missing / Non-existent'),
+                                        'incompatible' => __('Incompatible version'),
                                         default => __('Unknown'),
                                     };
                                 @endphp
@@ -429,7 +469,12 @@
                                             </div>
                                         @endif
                                     </td>
-                                    <td><code>{{ $dep['constraint'] }}</code></td>
+                                    <td>
+                                        <code>{{ $dep['constraint'] }}</code>
+                                        @if(! empty($dep['installed_version']))
+                                            <div class="small text-muted">{{ __('installed') }} {{ $dep['installed_version'] }}</div>
+                                        @endif
+                                    </td>
                                     <td>
                                         <span class="badge {{ $badgeDep }} {{ $bsBadgeDep }} px-2 py-1">{{ $labelDep }}</span>
                                     </td>
@@ -495,14 +540,25 @@
                                 @php
                                     $isInstalled = $data['is_installed'];
                                     $constraint = $data['required_version'];
+                                    $installedVersion = $data['installed_version'] ?? null;
+                                    $versionOk = $data['version_satisfied'] ?? $isInstalled;
                                 @endphp
                                 <tr>
                                     <td>
                                         <strong><code>{{ $pkg }}</code></strong>
                                     </td>
-                                    <td><code>{{ $constraint }}</code></td>
                                     <td>
-                                        @if($isInstalled)
+                                        <code>{{ $constraint }}</code>
+                                        @if($installedVersion)
+                                            <div class="small text-muted">{{ __('installed') }} {{ $installedVersion }}</div>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if($isInstalled && ! $versionOk)
+                                            <span class="badge text-bg-danger px-2 py-1">
+                                                <i class="bi bi-x-circle me-1"></i> {{ __('Incompatible version') }}
+                                            </span>
+                                        @elseif($isInstalled)
                                             <span class="badge text-bg-success px-2 py-1">
                                                 <i class="bi bi-check-circle me-1"></i> {{ __('Installed') }}
                                             </span>
@@ -513,7 +569,9 @@
                                         @endif
                                     </td>
                                     <td class="text-end pe-3">
-                                        @if($isInstalled)
+                                        @if($isInstalled && ! $versionOk)
+                                            <code class="small text-danger bg-light px-2 py-1 rounded">composer require "{{ $pkg }}:{{ $constraint }}"</code>
+                                        @elseif($isInstalled)
                                             <span class="text-success small fw-semibold">
                                                 <i class="bi bi-check2"></i> {{ __('Ready') }}
                                             </span>

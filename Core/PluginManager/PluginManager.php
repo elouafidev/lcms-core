@@ -9,6 +9,7 @@ use Core\Assets\PluginAssetManager;
 use Core\Contracts\PluginInterface;
 use Core\DependencyResolver\DependencyResolver;
 use Core\DependencyResolver\Exceptions\MissingDependencyException;
+use Core\DependencyResolver\VersionConstraintChecker;
 use Core\Lifecycle\Exceptions\InvalidStateTransitionException;
 use Core\Lifecycle\PluginMigrationManager;
 use Core\Lifecycle\PluginState;
@@ -43,6 +44,8 @@ class PluginManager
 
     private PluginAssetManager $assetManager;
 
+    private VersionConstraintChecker $versionConstraints;
+
     public function __construct(
         private PluginRegistry $registry,
         private PluginMigrationManager $migrationManager,
@@ -54,8 +57,10 @@ class PluginManager
         ?NavigationRegistry $navigationRegistry = null,
         ?PermissionRegistry $permissionRegistry = null,
         ?PluginAssetManager $assetManager = null,
-        ?PluginPermissionSynchronizer $permissionSynchronizer = null
+        ?PluginPermissionSynchronizer $permissionSynchronizer = null,
+        ?VersionConstraintChecker $versionConstraints = null
     ) {
+        $this->versionConstraints = $versionConstraints ?? new VersionConstraintChecker;
         $this->dependencyResolver = $dependencyResolver ?? new DependencyResolver;
         $this->safeModeManager = $safeModeManager ?? new SafeModeManager;
         $this->quarantineHandler = $quarantineHandler ?? new PluginQuarantineHandler($this->registry, $this->logger);
@@ -82,6 +87,12 @@ class PluginManager
 
         if ($discovered === null) {
             throw new RuntimeException("Cannot install plugin '{$pluginId}': Not found on disk.");
+        }
+
+        // Never run the migrations of a plugin built for another Core/PHP/Laravel.
+        $installHealth = $this->checkRequirementsHealth($discovered);
+        if ($installHealth->hasCompatibilityIssues()) {
+            throw UnsatisfiedPluginRequirementsException::forInstallation($pluginId, $installHealth);
         }
 
         $manifest = $discovered->getManifest();
@@ -116,6 +127,13 @@ class PluginManager
 
         if (! $record->state->canTransitionTo(PluginState::ACTIVE)) {
             throw InvalidStateTransitionException::forbidden($pluginId, $record->state->value, PluginState::ACTIVE->value);
+        }
+
+        // Refresh the stored manifest from disk (persisted only if activation succeeds).
+        $onDisk = $this->registry->getDiscovered($pluginId);
+        if ($onDisk !== null) {
+            $record->manifest = $onDisk->getManifest()->toArray();
+            $record->version = $onDisk->getManifest()->getVersion();
         }
 
         // Validate dependencies and verify absence of circular dependency loops
@@ -175,13 +193,17 @@ class PluginManager
     }
 
     /**
-     * Check whether all requirements (Composer packages and dependent plugins) for a plugin are satisfied.
+     * Check every requirement of a plugin (P8-T32, P9-T6 / ADR-0010):
+     * platform compatibility (cms, php, laravel), plugin dependencies (presence,
+     * activation and version), Composer packages (presence and version) and conflicts.
      */
     public function checkRequirementsHealth(string|PluginInterface $plugin): PluginRequirementsHealth
     {
+        // The manifest on disk describes the code that will actually run; the copy
+        // stored in the database at install time may be stale (ADR-0010).
         $pluginInstance = is_string($plugin)
-            ? ($this->registry->getAll()->get($plugin) ?? $this->registry->getDiscovered($plugin))
-            : $plugin;
+            ? ($this->registry->getDiscovered($plugin) ?? $this->registry->getAll()->get($plugin))
+            : ($this->registry->getDiscovered($plugin->getManifest()->getId()) ?? $plugin);
 
         if ($pluginInstance === null) {
             return new PluginRequirementsHealth($plugin);
@@ -190,34 +212,75 @@ class PluginManager
         $manifest = $pluginInstance->getManifest();
         $pluginId = $manifest->getId();
 
-        // 1. Composer Requirements
-        $composerPackages = [];
-        $composerReqs = $manifest->getComposerRequirements();
+        return new PluginRequirementsHealth(
+            pluginId: $pluginId,
+            composerPackages: $this->composerRequirementsHealth($manifest->getComposerRequirements()),
+            pluginDependencies: $this->pluginDependenciesHealth($manifest->getDependencies()),
+            compatibility: $this->compatibilityHealth($manifest->getCompatibility()),
+            conflicts: $this->conflictsHealth($pluginId, $manifest->getConflicts())
+        );
+    }
 
-        foreach ($composerReqs as $pkg => $constraint) {
-            $isInstalled = false;
-            if (class_exists(\Composer\InstalledVersions::class)) {
-                $isInstalled = \Composer\InstalledVersions::isInstalled((string) $pkg);
-            }
+    /**
+     * Current platform versions checked against `compatibility` constraints.
+     *
+     * @return array<string, string>
+     */
+    public function platformVersions(): array
+    {
+        $config = $this->app->make('config');
 
-            $composerPackages[(string) $pkg] = [
-                'required_version' => (string) $constraint,
-                'is_installed' => $isInstalled,
+        return [
+            'cms' => (string) $config->get('cms.version', '0.0.0'),
+            'php' => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'.'.PHP_RELEASE_VERSION,
+            'laravel' => $this->app->version(),
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $compatibility
+     * @return array<string, array{constraint: string, current: ?string, checked: bool, satisfied: bool}>
+     */
+    private function compatibilityHealth(array $compatibility): array
+    {
+        $platforms = $this->platformVersions();
+        $health = [];
+
+        foreach ($compatibility as $platform => $constraint) {
+            $current = $platforms[$platform] ?? null;
+            $health[(string) $platform] = [
+                'constraint' => (string) $constraint,
+                'current' => $current,
+                'checked' => $current !== null,
+                'satisfied' => $current === null || $this->versionConstraints->satisfies($current, (string) $constraint),
             ];
         }
 
-        // 2. Plugin Dependencies
-        $allPlugins = $this->registry->getAll();
-        $pluginDependencies = [];
+        return $health;
+    }
 
-        foreach ($manifest->getDependencies() as $depId => $constraint) {
-            $depPlugin = $allPlugins->get($depId);
+    /**
+     * @param  array<string, string>  $dependencies
+     * @return array<string, array{id: string, constraint: string, plugin: ?PluginInterface, status: string, is_installed: bool, is_active: bool, installed_version: ?string}>
+     */
+    private function pluginDependenciesHealth(array $dependencies): array
+    {
+        $allPlugins = $this->registry->getAll();
+        $health = [];
+
+        foreach ($dependencies as $depId => $constraint) {
+            $depId = (string) $depId;
+            $constraint = (string) $constraint;
+            $depPlugin = $this->registry->getDiscovered($depId) ?? $allPlugins->get($depId);
             $isInstalled = $this->registry->isInstalled($depId);
             $isActive = $this->registry->isActive($depId);
+            $installedVersion = $depPlugin?->getManifest()->getVersion();
 
             $status = 'missing';
             if ($depPlugin !== null) {
-                if ($isActive) {
+                if (! $this->versionConstraints->satisfies((string) $installedVersion, $constraint)) {
+                    $status = 'incompatible';
+                } elseif ($isActive) {
                     $status = 'satisfied';
                 } elseif ($isInstalled) {
                     $status = 'disabled';
@@ -226,21 +289,95 @@ class PluginManager
                 }
             }
 
-            $pluginDependencies[$depId] = [
+            $health[$depId] = [
                 'id' => $depId,
-                'constraint' => (string) $constraint,
+                'constraint' => $constraint,
                 'plugin' => $depPlugin,
                 'status' => $status,
                 'is_installed' => $isInstalled,
                 'is_active' => $isActive,
+                'installed_version' => $installedVersion,
             ];
         }
 
-        return new PluginRequirementsHealth(
-            pluginId: $pluginId,
-            composerPackages: $composerPackages,
-            pluginDependencies: $pluginDependencies
-        );
+        return $health;
+    }
+
+    /**
+     * @param  array<string, string>  $requirements
+     * @return array<string, array{required_version: string, is_installed: bool, installed_version: ?string, version_satisfied: bool}>
+     */
+    private function composerRequirementsHealth(array $requirements): array
+    {
+        $health = [];
+
+        foreach ($requirements as $package => $constraint) {
+            $package = (string) $package;
+            $constraint = (string) $constraint;
+
+            if (str_starts_with($package, 'ext-')) {
+                $extension = substr($package, 4);
+                $isInstalled = extension_loaded($extension);
+                $version = $isInstalled ? phpversion($extension) : false;
+                $installedVersion = is_string($version) ? $version : null;
+                $satisfied = $isInstalled && (trim($constraint) === '*'
+                    || ($installedVersion !== null && $this->versionConstraints->satisfies($installedVersion, $constraint)));
+            } else {
+                $isInstalled = class_exists(\Composer\InstalledVersions::class) && \Composer\InstalledVersions::isInstalled($package);
+                $installedVersion = $isInstalled ? \Composer\InstalledVersions::getPrettyVersion($package) : null;
+                $satisfied = $isInstalled && $this->versionConstraints->isValidConstraint($constraint)
+                    && \Composer\InstalledVersions::satisfies($this->versionConstraints->parser(), $package, $constraint);
+            }
+
+            $health[$package] = [
+                'required_version' => $constraint,
+                'is_installed' => $isInstalled,
+                'installed_version' => $installedVersion,
+                'version_satisfied' => $satisfied,
+            ];
+        }
+
+        return $health;
+    }
+
+    /**
+     * Conflicts declared by the plugin AND by active plugins against it.
+     *
+     * @param  list<string>  $declared
+     * @return array<string, array{id: string, name: ?string, declared_by: string, is_active: bool}>
+     */
+    private function conflictsHealth(string $pluginId, array $declared): array
+    {
+        $all = $this->registry->getAll();
+        $conflicts = [];
+
+        foreach ($declared as $conflictId) {
+            $conflicts[$conflictId] = [
+                'id' => $conflictId,
+                'name' => $all->get($conflictId)?->getManifest()->getName(),
+                'declared_by' => $pluginId,
+                'is_active' => $conflictId !== $pluginId && $this->registry->isActive($conflictId),
+            ];
+        }
+
+        foreach ($this->registry->getActive() as $activeId => $active) {
+            $activeId = (string) $activeId;
+            if ($activeId === $pluginId || isset($conflicts[$activeId])) {
+                continue;
+            }
+
+            $activeManifest = ($this->registry->getDiscovered($activeId) ?? $active)->getManifest();
+            if (in_array($pluginId, $activeManifest->getConflicts(), true)) {
+                $conflicts[$activeId] = [
+                    'id' => $activeId,
+                    'name' => $activeManifest->getName(),
+                    'declared_by' => $activeId,
+                    'is_active' => true,
+                ];
+            }
+        }
+
+        return $conflicts;
     }
 
     /**

@@ -4,12 +4,25 @@ declare(strict_types=1);
 
 namespace Core\PluginDiscovery;
 
+use Core\DependencyResolver\VersionConstraintChecker;
 use Core\PluginDiscovery\DTO\PluginManifest;
 use Core\PluginDiscovery\Exceptions\InvalidManifestException;
 
 class ManifestValidator
 {
     private const ID_REGEX = '/^[a-z0-9_-]+\.[a-z0-9_-]+$/';
+
+    /**
+     * Composer package name (vendor/package) or platform extension (ext-name).
+     */
+    private const COMPOSER_PACKAGE_REGEX = '/^(?:[a-z0-9]([_.-]?[a-z0-9]+)*\/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*|ext-[a-z0-9_]+)$/';
+
+    private readonly VersionConstraintChecker $constraints;
+
+    public function __construct(?VersionConstraintChecker $constraints = null)
+    {
+        $this->constraints = $constraints ?? new VersionConstraintChecker;
+    }
 
     private const SEMVER_REGEX = '/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/';
 
@@ -60,17 +73,19 @@ class ManifestValidator
         /** @var array<string, string> $author */
         $author = isset($data['author']) && is_array($data['author']) ? $data['author'] : [];
 
-        /** @var array<string, string> $compatibility */
-        $compatibility = isset($data['compatibility']) && is_array($data['compatibility']) ? $data['compatibility'] : [];
+        $compatibility = $this->constraintMap($data, 'compatibility');
 
         /** @var list<string> $providers */
         $providers = isset($data['providers']) && is_array($data['providers']) ? array_values(array_filter($data['providers'], 'is_string')) : [];
 
-        /** @var array<string, string> $dependencies */
-        $dependencies = isset($data['dependencies']) && is_array($data['dependencies']) ? $data['dependencies'] : [];
+        $dependencies = $this->constraintMap($data, 'dependencies');
+        foreach (array_keys($dependencies) as $dependencyId) {
+            if ($dependencyId === $id || ! preg_match(self::ID_REGEX, $dependencyId)) {
+                throw InvalidManifestException::invalidReference('dependencies', $dependencyId);
+            }
+        }
 
-        /** @var list<string> $conflicts */
-        $conflicts = isset($data['conflicts']) && is_array($data['conflicts']) ? array_values(array_filter($data['conflicts'], 'is_string')) : [];
+        $conflicts = $this->conflictList($data, $id);
 
         /** @var list<array{key: string, label: string, description?: ?string, group?: ?string}> $permissions */
         $permissions = isset($data['permissions']) && is_array($data['permissions']) ? array_values($data['permissions']) : [];
@@ -83,6 +98,15 @@ class ManifestValidator
 
         /** @var array<string, mixed> $requirements */
         $requirements = isset($data['requirements']) && is_array($data['requirements']) ? $data['requirements'] : [];
+        if (array_key_exists('composer', $requirements)) {
+            $composer = $this->constraintMap($requirements, 'composer', 'requirements.composer');
+            foreach (array_keys($composer) as $package) {
+                if (! preg_match(self::COMPOSER_PACKAGE_REGEX, $package)) {
+                    throw InvalidManifestException::invalidReference('requirements.composer', $package);
+                }
+            }
+            $requirements['composer'] = $composer;
+        }
 
         $this->assertSecurityPathIntegrity($routes, $autoload);
 
@@ -115,6 +139,62 @@ class ManifestValidator
                 throw InvalidManifestException::missingRequiredField($field);
             }
         }
+    }
+
+    /**
+     * Read an optional "name => Composer constraint" object and validate every constraint.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, string>
+     */
+    private function constraintMap(array $data, string $field, ?string $label = null): array
+    {
+        $label ??= $field;
+
+        if (! array_key_exists($field, $data) || $data[$field] === null || $data[$field] === []) {
+            return [];
+        }
+
+        if (! is_array($data[$field]) || array_is_list($data[$field])) {
+            throw InvalidManifestException::invalidFieldType($label, 'object');
+        }
+
+        $map = [];
+        foreach ($data[$field] as $name => $constraint) {
+            if (! is_string($constraint) || ! $this->constraints->isValidConstraint($constraint)) {
+                throw InvalidManifestException::invalidConstraint("{$label}.{$name}", is_scalar($constraint) ? (string) $constraint : gettype($constraint));
+            }
+
+            $map[(string) $name] = $constraint;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    private function conflictList(array $data, string $selfId): array
+    {
+        if (! array_key_exists('conflicts', $data) || $data['conflicts'] === null) {
+            return [];
+        }
+
+        if (! is_array($data['conflicts']) || ! array_is_list($data['conflicts'])) {
+            throw InvalidManifestException::invalidFieldType('conflicts', 'array of plugin identifiers');
+        }
+
+        $conflicts = [];
+        foreach ($data['conflicts'] as $conflictId) {
+            if (! is_string($conflictId) || $conflictId === $selfId || ! preg_match(self::ID_REGEX, $conflictId)) {
+                throw InvalidManifestException::invalidReference('conflicts', is_scalar($conflictId) ? (string) $conflictId : gettype($conflictId));
+            }
+
+            $conflicts[] = $conflictId;
+        }
+
+        return array_values(array_unique($conflicts));
     }
 
     private function assertIdentifier(string $id): void
