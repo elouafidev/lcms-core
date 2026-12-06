@@ -13,7 +13,7 @@
   <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x%20%7C%2012.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-518%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-543%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -229,6 +229,22 @@ Dans vos thèmes et extensions, n'affichez jamais de contenu saisi avec `{!! !!}
 ```
 
 ---
+
+### 📦 Mises à Jour du Core Signées
+
+L'outil *Paramètres → Mise à jour* n'accepte que des paquets **signés en Ed25519** par une clé de confiance, et de version **strictement supérieure** à la version installée.
+
+Pendant l'application, le site passe en maintenance. La base de données (SQLite, MySQL/MariaDB via `mysqldump`, PostgreSQL via `pg_dump`) et les fichiers touchés sont sauvegardés au préalable. En cas d'échec, la base et les fichiers sont restaurés, et les fichiers ajoutés sont supprimés.
+
+```bash
+# Sur la machine de publication (la clé privée ne doit jamais être déployée)
+php artisan cms:update:keygen --output=/chemin/securise/lcms-update.key
+php artisan cms:update:package ./release --release=2.1.0 --min-core=2.0.0 \n    --key=/chemin/securise/lcms-update.key --output=dist/lcms-core-2.1.0.zip
+```
+
+Sur chaque site, renseignez la **clé publique** affichée : `CMS_UPDATE_PUBLIC_KEYS=...`. Sans clé, les mises à jour sont refusées.
+
+`CMS_UPDATE_DATABASE_BACKUP` vaut `required` par défaut et refuse la mise à jour si la base ne peut pas être sauvegardée. La valeur `best_effort` ne fait qu'annuler les migrations de la mise à jour.
 
 ### 🔄 Procédure de Mise à Niveau vers v2.0.0
 

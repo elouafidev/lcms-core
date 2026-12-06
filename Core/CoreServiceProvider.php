@@ -151,6 +151,8 @@ class CoreServiceProvider extends ServiceProvider
                 ThemeActivateCommand::class,
                 EnableTwoFactorCommand::class,
                 DisableTwoFactorCommand::class,
+                Console\Commands\UpdateKeygenCommand::class,
+                Console\Commands\UpdatePackageCommand::class,
             ]);
         }
 
