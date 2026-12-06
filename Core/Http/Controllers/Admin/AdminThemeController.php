@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Core\Http\Controllers\Admin;
 
+use Core\Security\Audit\AuditLogger;
 use Core\Themes\ThemeDiscovery;
 use Core\Themes\ThemeManager;
 use Core\Themes\ThemeZipInstaller;
@@ -21,6 +22,7 @@ class AdminThemeController extends Controller
     public function __construct(
         private ThemeDiscovery $discovery,
         private ThemeManager $themeManager,
+        private AuditLogger $auditLogger,
         ?ThemeZipInstaller $zipInstaller = null
     ) {
         $this->zipInstaller = $zipInstaller ?? app(ThemeZipInstaller::class);
@@ -92,6 +94,11 @@ class AdminThemeController extends Controller
         try {
             $overwrite = $request->boolean('overwrite', false);
             $manifest = $this->zipInstaller->installArchive($file, $overwrite);
+            $this->audit('theme.uploaded', $manifest->getId(), [
+                'version' => $manifest->getVersion(),
+                'archive' => $file->getClientOriginalName(),
+                'overwrite' => $overwrite,
+            ]);
 
             return redirect()->route('admin.themes.index')
                 ->with('success', __("Theme ':name' (:version) imported and installed successfully.", [
@@ -99,6 +106,8 @@ class AdminThemeController extends Controller
                     'version' => $manifest->getVersion(),
                 ]));
         } catch (Throwable $e) {
+            $this->audit('theme.uploaded', 'unknown', ['archive' => $file->getClientOriginalName()], $e);
+
             return redirect()->back(fallback: route('admin.themes.index'))
                 ->with('error', __('Failed to import ZIP archive: :message', ['message' => $e->getMessage()]));
         }
@@ -111,10 +120,13 @@ class AdminThemeController extends Controller
     {
         try {
             $theme = $this->themeManager->activate($id);
+            $this->audit('theme.activated', $id);
 
             return redirect()->route('admin.themes.index')
                 ->with('success', __("Theme ':name' activated successfully.", ['name' => $theme->getName()]));
         } catch (Throwable $e) {
+            $this->audit('theme.activated', $id, [], $e);
+
             return redirect()->route('admin.themes.index')
                 ->with('error', __("Failed to activate theme ':id': :message", ['id' => $id, 'message' => $e->getMessage()]));
         }
@@ -125,12 +137,17 @@ class AdminThemeController extends Controller
      */
     public function deactivate(): RedirectResponse
     {
+        $activeThemeId = $this->themeManager->getActiveTheme()?->getId() ?? 'none';
+
         try {
             $this->themeManager->deactivate();
+            $this->audit('theme.deactivated', $activeThemeId);
 
             return redirect()->route('admin.themes.index')
                 ->with('success', __('Theme deactivated successfully. Default rendering restored.'));
         } catch (Throwable $e) {
+            $this->audit('theme.deactivated', $activeThemeId, [], $e);
+
             return redirect()->route('admin.themes.index')
                 ->with('error', __('Failed to deactivate theme: :message', ['message' => $e->getMessage()]));
         }
@@ -143,10 +160,13 @@ class AdminThemeController extends Controller
     {
         try {
             $this->themeManager->delete($id);
+            $this->audit('theme.deleted', $id);
 
             return redirect()->route('admin.themes.index')
                 ->with('success', __("Theme ':id' deleted successfully.", ['id' => $id]));
         } catch (Throwable $e) {
+            $this->audit('theme.deleted', $id, [], $e);
+
             return redirect()->back(fallback: route('admin.themes.index'))
                 ->with('error', __("Failed to delete theme ':id': :message", ['id' => $id, 'message' => $e->getMessage()]));
         }
@@ -198,5 +218,25 @@ class AdminThemeController extends Controller
 
         return redirect()->route('admin.themes.index')
             ->with('success', __('Assets published successfully for :count theme(s).', ['count' => $count]));
+    }
+
+    /**
+     * Record a theme lifecycle action in the audit trail (success or failure).
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function audit(string $action, string $themeId, array $context = [], ?Throwable $error = null): void
+    {
+        if ($error !== null) {
+            $context['error'] = $error->getMessage();
+            $action .= '.failed';
+        }
+
+        $this->auditLogger->log(
+            action: $action,
+            resourceType: 'Theme',
+            resourceId: $themeId,
+            newValues: $context === [] ? null : $context
+        );
     }
 }

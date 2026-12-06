@@ -27,6 +27,20 @@ return [
         'enabled' => env('CMS_SAFE_MODE', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Authentication & Administration Access
+    |--------------------------------------------------------------------------
+    |
+    | Public self-registration is disabled by default: a self-registered
+    | account never receives any role, and administration access always
+    | requires at least one RBAC permission (see ADR-0007).
+    |
+    */
+    'auth' => [
+        'registration_enabled' => (bool) env('CMS_REGISTRATION_ENABLED', false),
+    ],
+
     'version' => env('CMS_VERSION', '2.0.0'),
 
     'table_prefix' => env('CMS_TABLE_PREFIX', 'cms_'),

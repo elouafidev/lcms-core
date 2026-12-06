@@ -182,7 +182,7 @@ class RedirectsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.redirects');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         RedirectRule::create([
             'source_path' => '/v1/api',
@@ -217,7 +217,7 @@ class RedirectsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.redirects');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // 1. Create redirect
         $this->actingAs($admin)
@@ -274,7 +274,7 @@ class RedirectsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.redirects');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $this->actingAs($admin)
             ->post('/admin/redirects', [
@@ -295,7 +295,7 @@ class RedirectsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.redirects');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $log = NotFoundLog::record('/vieux-produit-supprime');
 
@@ -325,7 +325,7 @@ class RedirectsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.redirects');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         NotFoundLog::record('/erreur-1');
         NotFoundLog::record('/erreur-2');

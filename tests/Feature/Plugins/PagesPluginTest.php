@@ -129,7 +129,7 @@ class PagesPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.pages');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/pages');
 
@@ -143,7 +143,7 @@ class PagesPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.pages');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->postJson('/admin/pages', [
             'title' => 'Nos Services',
@@ -186,7 +186,7 @@ class PagesPluginTest extends TestCase
         ]);
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->deleteJson('/admin/pages/'.$page->id);
 
@@ -247,7 +247,7 @@ class PagesPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.pages');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $createResponse = $this->actingAs($user)->get('/admin/pages/create');
         $createResponse->assertOk();
@@ -274,7 +274,7 @@ class PagesPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.pages');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         /** @var Page $parent */
         $parent = Page::query()->create([

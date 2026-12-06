@@ -296,7 +296,7 @@ class MenusPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.menus');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->postJson('/admin/menus', [
             'name' => 'Footer Navigation',
@@ -356,7 +356,7 @@ class MenusPluginTest extends TestCase
         ]);
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->deleteJson('/admin/menus/'.$menu->id);
 
@@ -387,7 +387,7 @@ class MenusPluginTest extends TestCase
         ]);
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Verify admin access works before deactivation
         $this->actingAs($user)->get('/admin/menus')->assertOk();

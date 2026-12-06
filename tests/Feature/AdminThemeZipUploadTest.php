@@ -55,7 +55,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_rejects_non_zip_file(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->post(route('admin.themes.upload'), [
             'theme_archive' => UploadedFile::fake()->create('malicious.php', 100, 'text/plain'),
@@ -67,7 +67,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_displays_validation_error_alert_on_admin_page(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->from(route('admin.themes.index'))->followingRedirects()->post(route('admin.themes.upload'), [
             'theme_archive' => UploadedFile::fake()->create('malicious.php', 100, 'text/plain'),
@@ -81,7 +81,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_rejects_zip_slip_traversal_attempt(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/zip_slip.zip';
         $zip = new ZipArchive;
@@ -102,7 +102,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_rejects_forbidden_executable_files(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/with_exe.zip';
         $zip = new ZipArchive;
@@ -128,7 +128,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_rejects_archive_without_manifest(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/no_manifest.zip';
         $zip = new ZipArchive;
@@ -149,7 +149,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_rejects_archive_with_malformed_manifest_json(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/bad_manifest.zip';
         $zip = new ZipArchive;
@@ -170,7 +170,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_installs_valid_theme_at_archive_root(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/valid_theme.zip';
         $zip = new ZipArchive;
@@ -206,7 +206,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_installs_valid_theme_nested_in_subdirectory(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/nested_theme.zip';
         $zip = new ZipArchive;
@@ -235,7 +235,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_prevents_duplicate_installation_without_overwrite_flag(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         mkdir($this->tempThemesDir.'/existing-theme', 0777, true);
         file_put_contents($this->tempThemesDir.'/existing-theme/theme.json', (string) json_encode([
@@ -268,7 +268,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_allows_overwrite_when_requested_if_not_active(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         mkdir($this->tempThemesDir.'/existing-theme', 0777, true);
         file_put_contents($this->tempThemesDir.'/existing-theme/theme.json', (string) json_encode([
@@ -305,7 +305,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_cannot_overwrite_currently_active_theme(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         mkdir($this->tempThemesDir.'/active-theme', 0777, true);
         file_put_contents($this->tempThemesDir.'/active-theme/theme.json', (string) json_encode([
@@ -342,7 +342,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_accepts_zip_with_octet_stream_mime_type(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/octet_stream_theme.zip';
         $zip = new ZipArchive;
@@ -370,7 +370,7 @@ class AdminThemeZipUploadTest extends TestCase
     public function test_upload_accepts_nested_directory_theme_archive(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/nested_theme.zip';
         $zip = new ZipArchive;

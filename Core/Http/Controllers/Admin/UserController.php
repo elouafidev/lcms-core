@@ -6,6 +6,7 @@ namespace Core\Http\Controllers\Admin;
 
 use Core\Http\Controllers\Controller;
 use Core\Models\User;
+use Core\RBAC\Models\Role;
 use Core\RBAC\Services\RbacManager;
 use Core\Security\Audit\AuditLogger;
 use Illuminate\Contracts\View\View;
@@ -77,6 +78,11 @@ class UserController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $roleIds = array_values(array_map('intval', $validated['roles'] ?? []));
+        if ($denied = $this->denySuperAdminEscalation($request, null, $roleIds)) {
+            return back()->withInput()->with('error', $denied);
+        }
+
         /** @var User $user */
         $user = User::create([
             'name' => $validated['name'],
@@ -86,7 +92,6 @@ class UserController extends Controller
             'email_verified_at' => now(),
         ]);
 
-        $roleIds = array_values(array_map('intval', $validated['roles'] ?? []));
         if (! empty($roleIds)) {
             $rbacManager->assignRolesToUser($user, $roleIds);
         }
@@ -129,6 +134,11 @@ class UserController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $roleIds = array_values(array_map('intval', $validated['roles'] ?? []));
+        if ($denied = $this->denySuperAdminEscalation($request, $user, $roleIds)) {
+            return back()->withInput()->with('error', $denied);
+        }
+
         // Guard: Cannot deactivate self
         if ($user->id === Auth::id() && ! $request->boolean('is_active', true)) {
             return back()->with('error', 'Vous ne pouvez pas désactiver votre propre compte administrateur.');
@@ -145,8 +155,6 @@ class UserController extends Controller
 
         $user->save();
 
-        // Guard against removing super_admin if this is the only super_admin
-        $roleIds = array_values(array_map('intval', $validated['roles'] ?? []));
         $rbacManager->assignRolesToUser($user, $roleIds);
 
         $auditLogger->log(
@@ -162,8 +170,12 @@ class UserController extends Controller
     /**
      * Toggle active/inactive status of a user.
      */
-    public function toggleStatus(User $user, AuditLogger $auditLogger): RedirectResponse
+    public function toggleStatus(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
     {
+        if ($denied = $this->denySuperAdminEscalation($request, $user)) {
+            return back()->with('error', $denied);
+        }
+
         if ($user->id === Auth::id()) {
             return back()->with('error', 'Vous ne pouvez pas modifier le statut de votre propre compte.');
         }
@@ -191,8 +203,12 @@ class UserController extends Controller
     /**
      * Revoke all active sessions for a user.
      */
-    public function revokeSessions(User $user, AuditLogger $auditLogger): RedirectResponse
+    public function revokeSessions(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
     {
+        if ($denied = $this->denySuperAdminEscalation($request, $user)) {
+            return back()->with('error', $denied);
+        }
+
         if (Schema::hasTable('sessions')) {
             DB::table('sessions')->where('user_id', $user->id)->delete();
         }
@@ -209,8 +225,12 @@ class UserController extends Controller
     /**
      * Reset 2FA for a user (admin rescue).
      */
-    public function reset2fa(User $user, AuditLogger $auditLogger): RedirectResponse
+    public function reset2fa(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
     {
+        if ($denied = $this->denySuperAdminEscalation($request, $user)) {
+            return back()->with('error', $denied);
+        }
+
         $user->two_factor_secret = null;
         $user->two_factor_recovery_codes = null;
         $user->two_factor_confirmed_at = null;
@@ -223,5 +243,44 @@ class UserController extends Controller
         );
 
         return back()->with('success', "L'authentification 2FA a été réinitialisée pour l'utilisateur [{$user->name}].");
+    }
+
+    /**
+     * Prevent privilege escalation through account management (ADR-0007).
+     *
+     * - Only a super administrator may grant the super_admin role or act on a super administrator account.
+     * - The last super administrator can never lose that role.
+     *
+     * @param  list<int>|null  $newRoleIds  Role ids about to be assigned (null when roles are not changed)
+     * @return string|null Denial message, or null when the action is allowed
+     */
+    private function denySuperAdminEscalation(Request $request, ?User $target, ?array $newRoleIds = null): ?string
+    {
+        $actor = $request->user();
+        $actorIsSuperAdmin = $actor instanceof User && $actor->isSuperAdmin();
+
+        $superAdminRoleId = Role::query()->where('slug', 'super_admin')->value('id');
+        $grantsSuperAdmin = $superAdminRoleId !== null
+            && $newRoleIds !== null
+            && in_array((int) $superAdminRoleId, $newRoleIds, true);
+
+        if (! $actorIsSuperAdmin) {
+            if ($grantsSuperAdmin) {
+                return 'Seul un Super Administrateur peut attribuer le rôle Super Administrateur.';
+            }
+
+            if ($target !== null && $target->isSuperAdmin()) {
+                return 'Seul un Super Administrateur peut modifier un compte Super Administrateur.';
+            }
+        }
+
+        if ($target !== null && $newRoleIds !== null && ! $grantsSuperAdmin && $target->isSuperAdmin()) {
+            $superAdminCount = User::query()->whereHas('roles', fn ($q) => $q->where('slug', 'super_admin'))->count();
+            if ($superAdminCount <= 1) {
+                return 'Impossible de retirer le rôle Super Administrateur au dernier Super Administrateur.';
+            }
+        }
+
+        return null;
     }
 }

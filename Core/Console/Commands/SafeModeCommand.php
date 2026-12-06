@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands;
 
+use Core\Console\Commands\Concerns\AuditsCliActions;
 use Core\Recovery\SafeModeManager;
 use Illuminate\Console\Command;
 
 class SafeModeCommand extends Command
 {
+    use AuditsCliActions;
+
     /**
      * The name and signature of the console command.
      *
@@ -27,6 +30,7 @@ class SafeModeCommand extends Command
     {
         if ($this->option('on')) {
             $safeModeManager->enable();
+            $this->auditCliAction('recovery.safe_mode.enabled', 'SafeMode', 'core');
             $this->warn('Emergency Safe Mode is now ENABLED. All third-party plugins will be bypassed at boot.');
 
             return self::SUCCESS;
@@ -34,6 +38,7 @@ class SafeModeCommand extends Command
 
         if ($this->option('off')) {
             $safeModeManager->disable();
+            $this->auditCliAction('recovery.safe_mode.disabled', 'SafeMode', 'core');
             $this->info('Emergency Safe Mode is now DISABLED. Plugins will load normally.');
 
             return self::SUCCESS;

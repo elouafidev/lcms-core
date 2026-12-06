@@ -152,7 +152,7 @@ class ApiHeadlessPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.api-headless');
 
         /** @var User $author */
-        $author = User::factory()->create();
+        $author = $this->createSuperAdmin();
 
         /** @var Category $category */
         $category = Category::query()->create([
@@ -279,7 +279,7 @@ class ApiHeadlessPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.api-headless');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // Guest is redirected
         $this->get('/admin/api-tokens')->assertRedirect('/login');
@@ -318,7 +318,7 @@ class ApiHeadlessPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.api-headless');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $generated = ApiToken::generate('Token to Revoke');
         $tokenId = $generated['token']->id;

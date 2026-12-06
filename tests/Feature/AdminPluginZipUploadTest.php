@@ -51,7 +51,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_rejects_non_zip_file(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->post(route('admin.plugins.upload'), [
             'plugin_archive' => UploadedFile::fake()->create('malicious.php', 100, 'text/plain'),
@@ -63,7 +63,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_displays_validation_error_alert_on_admin_page(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->from(route('admin.plugins.index'))->followingRedirects()->post(route('admin.plugins.upload'), [
             'plugin_archive' => UploadedFile::fake()->create('malicious.php', 100, 'text/plain'),
@@ -77,7 +77,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_rejects_zip_slip_traversal_attempt(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/zip_slip.zip';
         $zip = new ZipArchive;
@@ -98,7 +98,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_rejects_forbidden_executable_files(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/with_exe.zip';
         $zip = new ZipArchive;
@@ -124,7 +124,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_rejects_zip_missing_plugin_manifest(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $zipPath = $this->tempWorkingDir.'/no_manifest.zip';
         $zip = new ZipArchive;
@@ -145,7 +145,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_installs_valid_zip_with_root_manifest(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $manifest = [
             'id' => 'lcmscore.valid-zip',
@@ -182,7 +182,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_installs_valid_zip_with_nested_folder_structure(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $manifest = [
             'id' => 'lcmscore.nested-zip',
@@ -219,7 +219,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_duplicate_without_overwrite_fails_and_with_overwrite_succeeds(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $manifestV1 = [
             'id' => 'lcmscore.overwrite-test',
@@ -271,7 +271,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_accepts_zip_with_octet_stream_mime_type(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $manifest = [
             'id' => 'lcmscore.octet-test',
@@ -302,7 +302,7 @@ class AdminPluginZipUploadTest extends TestCase
     public function test_upload_accepts_nested_directory_plugin_archive(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $manifest = [
             'id' => 'lcmscore.nested-test',

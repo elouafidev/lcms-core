@@ -263,7 +263,7 @@ class CommerceLitePluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.commerce-lite');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         /** @var Product $product */
         $product = Product::create([
@@ -334,7 +334,7 @@ class CommerceLitePluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.commerce-lite');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // 1. Create product
         $createResponse = $this->actingAs($admin)->post('/admin/commerce/products', [

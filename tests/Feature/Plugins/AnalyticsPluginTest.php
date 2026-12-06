@@ -97,7 +97,7 @@ class AnalyticsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.analytics');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // 1. Logged in admin visiting public home page is NOT tracked
         $this->actingAs($admin)->get('/');
@@ -162,7 +162,7 @@ class AnalyticsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.analytics');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // Seed some pageviews
         PageView::create([
@@ -213,7 +213,7 @@ class AnalyticsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.analytics');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         PageView::create([
             'path' => '/test',

@@ -31,7 +31,7 @@ class GeneralSettingsTest extends TestCase
     public function test_authenticated_user_can_view_general_settings(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/settings/general');
         $response->assertOk();
@@ -42,7 +42,7 @@ class GeneralSettingsTest extends TestCase
     public function test_user_can_update_profile(): void
     {
         /** @var User $user */
-        $user = User::factory()->create(['name' => 'Old Name', 'email' => 'old@example.com']);
+        $user = $this->createSuperAdmin(['name' => 'Old Name', 'email' => 'old@example.com']);
 
         $response = $this->actingAs($user)->put('/admin/settings/general/profile', [
             'name' => 'New Name',
@@ -60,7 +60,7 @@ class GeneralSettingsTest extends TestCase
     public function test_user_can_change_password_with_valid_current_password(): void
     {
         /** @var User $user */
-        $user = User::factory()->create([
+        $user = $this->createSuperAdmin([
             'password' => Hash::make('CurrentPassword123!'),
         ]);
 
@@ -81,7 +81,7 @@ class GeneralSettingsTest extends TestCase
     public function test_user_cannot_change_password_with_invalid_current_password(): void
     {
         /** @var User $user */
-        $user = User::factory()->create([
+        $user = $this->createSuperAdmin([
             'password' => Hash::make('CurrentPassword123!'),
         ]);
 
@@ -97,7 +97,7 @@ class GeneralSettingsTest extends TestCase
     public function test_2fa_setup_returns_json_secret_and_svg(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->postJson('/admin/settings/general/2fa/setup');
         $response->assertOk();
@@ -111,7 +111,7 @@ class GeneralSettingsTest extends TestCase
     public function test_2fa_confirmation_with_valid_code_enables_2fa(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
         $totpService = app(TotpService::class);
         $secret = $totpService->generateSecret();
 
@@ -139,7 +139,7 @@ class GeneralSettingsTest extends TestCase
     public function test_2fa_can_be_disabled_with_valid_password(): void
     {
         /** @var User $user */
-        $user = User::factory()->create([
+        $user = $this->createSuperAdmin([
             'password' => Hash::make('MyPassword123!'),
             'two_factor_secret' => Crypt::encryptString('DUMMYSECRET'),
             'two_factor_confirmed_at' => now(),

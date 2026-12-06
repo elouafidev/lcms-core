@@ -13,7 +13,7 @@ Route::middleware(['web'])->group(function (): void {
 });
 
 // Admin Search Analytics Routes
-Route::prefix('admin/search')->middleware(['web', 'auth'])->group(function (): void {
+Route::prefix('admin/search')->middleware(['web', 'auth', 'admin.access', 'permission:search.manage'])->group(function (): void {
     Route::get('/', [AdminSearchController::class, 'index'])->name('admin.search.index');
     Route::post('/clear', [AdminSearchController::class, 'clearLogs'])->name('admin.search.clear');
 });

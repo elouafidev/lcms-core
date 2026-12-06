@@ -37,7 +37,7 @@ class AppearanceCustomizerTest extends TestCase
     public function test_authenticated_user_can_view_appearance_customize_page(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/appearance/customize');
 
@@ -52,7 +52,7 @@ class AppearanceCustomizerTest extends TestCase
     public function test_user_can_update_custom_css_js_and_head_tags(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $customCss = ":root { --custom-accent: #10b981; }\nbody { background: #f0fdf4; }";
         $customJs = "console.log('LCMS Customized');";

@@ -10,7 +10,7 @@ use Plugins\Pages\Http\Controllers\PageController;
 Route::middleware('web')->get('/page/{slug}', [PageController::class, 'show'])->name('pages.show');
 
 // Admin pages management routes
-Route::middleware(['web', 'auth'])->prefix('admin/pages')->group(function (): void {
+Route::middleware(['web', 'auth', 'admin.access', 'permission:pages.manage'])->prefix('admin/pages')->group(function (): void {
     Route::get('/', [AdminPageController::class, 'index'])->name('admin.pages.index');
     Route::get('/create', [AdminPageController::class, 'create'])->name('admin.pages.create');
     Route::post('/', [AdminPageController::class, 'store'])->name('admin.pages.store');

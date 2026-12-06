@@ -201,7 +201,7 @@ class NewsletterPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.newsletter');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         Subscriber::create([
             'email' => 'confirmed1@example.com',
@@ -234,7 +234,7 @@ class NewsletterPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.newsletter');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // 1. Admin adds confirmed subscriber
         $this->actingAs($admin)
@@ -274,7 +274,7 @@ class NewsletterPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.newsletter');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         Subscriber::create([
             'email' => 'export1@test.com',

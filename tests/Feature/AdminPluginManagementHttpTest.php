@@ -47,7 +47,7 @@ class AdminPluginManagementHttpTest extends TestCase
     public function test_authenticated_user_can_access_admin_plugins_dashboard(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/plugins');
 
@@ -59,7 +59,7 @@ class AdminPluginManagementHttpTest extends TestCase
     public function test_authenticated_user_can_enable_discovered_plugin(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->post('/admin/plugins/lcmscore.sample-plugin/enable');
 
@@ -76,7 +76,7 @@ class AdminPluginManagementHttpTest extends TestCase
     public function test_authenticated_user_can_disable_active_plugin(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $this->actingAs($user)->post('/admin/plugins/lcmscore.sample-plugin/enable');
 
@@ -95,7 +95,7 @@ class AdminPluginManagementHttpTest extends TestCase
     public function test_authenticated_user_can_uninstall_plugin(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $this->actingAs($user)->post('/admin/plugins/lcmscore.sample-plugin/enable');
 
@@ -128,7 +128,7 @@ class AdminPluginManagementHttpTest extends TestCase
         file_put_contents($sentinel, 'active');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/plugins');
 
@@ -139,7 +139,7 @@ class AdminPluginManagementHttpTest extends TestCase
     public function test_delete_button_is_visible_on_management_and_detail_views_when_plugin_is_uninstalled(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // 1. On index view (/admin/plugins)
         $responseIndex = $this->actingAs($user)->get('/admin/plugins');
@@ -157,7 +157,7 @@ class AdminPluginManagementHttpTest extends TestCase
     public function test_authenticated_user_can_delete_uninstalled_plugin_from_filesystem(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $pluginPath = $this->tempPluginsDir.'/lcmscore.sample-plugin';
         $this->assertDirectoryExists($pluginPath);
@@ -172,7 +172,7 @@ class AdminPluginManagementHttpTest extends TestCase
     public function test_cannot_delete_plugin_while_it_is_still_installed_or_active(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Enable plugin first
         $this->actingAs($user)->post('/admin/plugins/lcmscore.sample-plugin/enable');

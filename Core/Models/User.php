@@ -135,6 +135,38 @@ class User extends Authenticatable
     }
 
     /**
+     * Determine whether the user may enter the administration area at all.
+     *
+     * Requires an active account and either the super_admin role or at least
+     * one permission granted through an assigned role. A freshly registered
+     * account without any role is therefore always denied.
+     */
+    public function canAccessAdmin(): bool
+    {
+        if (! $this->isActiveAccount()) {
+            return false;
+        }
+
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        /** @var Collection<int, Role> $userRoles */
+        $userRoles = $this->roles->loadMissing('permissions');
+
+        return $userRoles->contains(fn (Role $role): bool => $role->permissions->isNotEmpty());
+    }
+
+    /**
+     * Whether the account is active. The column defaults to true in the database,
+     * so an unset attribute on a freshly created instance is treated as active.
+     */
+    public function isActiveAccount(): bool
+    {
+        return $this->is_active !== false;
+    }
+
+    /**
      * Check if two-factor authentication is confirmed and enabled.
      */
     public function hasTwoFactorEnabled(): bool

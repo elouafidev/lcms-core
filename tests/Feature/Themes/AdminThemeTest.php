@@ -70,7 +70,7 @@ class AdminThemeTest extends TestCase
     public function test_authenticated_admin_can_view_themes_index_page(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->get(route('admin.themes.index'));
 
@@ -90,7 +90,7 @@ class AdminThemeTest extends TestCase
     public function test_admin_can_activate_theme_via_http(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->post(route('admin.themes.activate', 'default-modern'));
 
@@ -110,7 +110,7 @@ class AdminThemeTest extends TestCase
     public function test_admin_can_deactivate_theme_via_http(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $this->themeManager->activate('default-modern');
         $this->assertSame('default-modern', $this->themeManager->getActiveThemeId());
@@ -131,7 +131,7 @@ class AdminThemeTest extends TestCase
     public function test_activating_invalid_theme_via_http_returns_error_flash(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->post(route('admin.themes.activate', 'non-existent-theme-xyz'));
 
@@ -173,7 +173,7 @@ class AdminThemeTest extends TestCase
     public function test_admin_can_delete_inactive_theme_via_http(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $tempThemePath = base_path('themes/temp-delete-theme');
         mkdir($tempThemePath, 0777, true);
@@ -198,7 +198,7 @@ class AdminThemeTest extends TestCase
     public function test_admin_cannot_delete_active_theme(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $this->themeManager->activate('default-modern');
         $this->assertSame('default-modern', $this->themeManager->getActiveThemeId());
@@ -215,7 +215,7 @@ class AdminThemeTest extends TestCase
     public function test_deleting_non_existent_theme_returns_error(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->post(route('admin.themes.delete', 'non-existent-theme-xyz'));
 
@@ -225,7 +225,7 @@ class AdminThemeTest extends TestCase
     public function test_sidebar_renders_appearance_and_themes_management_menu(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->get(route('admin.plugins.index'));
         $response->assertOk();
@@ -239,7 +239,7 @@ class AdminThemeTest extends TestCase
     public function test_admin_can_publish_theme_assets_via_http(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->post(route('admin.themes.publish-assets', 'default-modern'));
 
@@ -251,7 +251,7 @@ class AdminThemeTest extends TestCase
     public function test_admin_can_publish_all_theme_assets_via_http(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->post(route('admin.themes.publish-all-assets'));
 
@@ -263,7 +263,7 @@ class AdminThemeTest extends TestCase
     public function test_theme_details_modal_and_actions_are_rendered_in_index(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->get(route('admin.themes.index'));
         $response->assertOk();

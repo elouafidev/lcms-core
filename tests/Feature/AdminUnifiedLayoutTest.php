@@ -25,7 +25,7 @@ class AdminUnifiedLayoutTest extends TestCase
         config(['cms.themes.path' => base_path('themes')]);
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
         $this->admin = $admin;
 
         $this->pluginManager = $this->app->make(PluginManager::class);

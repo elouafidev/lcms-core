@@ -11,7 +11,8 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Auth::routes();
+// Public self-registration is disabled unless explicitly enabled (cms.auth.registration_enabled).
+Auth::routes(['register' => (bool) config('cms.auth.registration_enabled', false)]);
 
 // Two-Factor Authentication Challenge
 Route::get('/login/2fa', [TwoFactorAuthenticatedController::class, 'create'])->name('2fa.challenge');

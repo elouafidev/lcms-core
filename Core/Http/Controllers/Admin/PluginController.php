@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Core\Http\Controllers\Admin;
 
+use Core\Models\User;
 use Core\PluginDiscovery\PluginZipInstaller;
 use Core\PluginManager\PluginManager;
 use Core\PluginRegistry\PluginRegistry;
+use Core\Security\Audit\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,9 +23,44 @@ class PluginController extends Controller
     public function __construct(
         private PluginRegistry $registry,
         private PluginManager $pluginManager,
+        private AuditLogger $auditLogger,
         ?PluginZipInstaller $zipInstaller = null
     ) {
         $this->zipInstaller = $zipInstaller ?? app(PluginZipInstaller::class);
+    }
+
+    /**
+     * Administration entry point: plugins dashboard when allowed, otherwise the account settings.
+     */
+    public function dashboard(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user instanceof User && $user->hasPermission('plugins.view')) {
+            return $this->index();
+        }
+
+        return redirect()->route('admin.settings.general');
+    }
+
+    /**
+     * Record a plugin lifecycle action in the audit trail (success or failure).
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function audit(string $action, string $pluginId, array $context = [], ?Throwable $error = null): void
+    {
+        if ($error !== null) {
+            $context['error'] = $error->getMessage();
+            $action .= '.failed';
+        }
+
+        $this->auditLogger->log(
+            action: $action,
+            resourceType: 'Plugin',
+            resourceId: $pluginId,
+            newValues: $context === [] ? null : $context
+        );
     }
 
     /**
@@ -76,12 +113,20 @@ class PluginController extends Controller
             $overwrite = $request->boolean('overwrite', false);
             $manifest = $this->zipInstaller->installArchive($file, $overwrite);
 
+            $this->audit('plugin.uploaded', $manifest->getId(), [
+                'version' => $manifest->getVersion(),
+                'archive' => $file->getClientOriginalName(),
+                'overwrite' => $overwrite,
+            ]);
+
             return redirect()->route('admin.plugins.show', $manifest->getId())
                 ->with('success', __("Extension ':name' (:version) imported and installed successfully.", [
                     'name' => $manifest->getName(),
                     'version' => $manifest->getVersion(),
                 ]));
         } catch (Throwable $e) {
+            $this->audit('plugin.uploaded', 'unknown', ['archive' => $file->getClientOriginalName()], $e);
+
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('error', __('Failed to import ZIP archive: :message', ['message' => $e->getMessage()]));
         }
@@ -148,6 +193,8 @@ class PluginController extends Controller
         try {
             $health = $this->pluginManager->checkRequirementsHealth($id);
             if (! $health->isSatisfied()) {
+                $this->audit('plugin.activate.refused', $id, ['reason' => $health->getSummaryMessage()]);
+
                 return redirect()->back(fallback: route('admin.plugins.index'))
                     ->with('error', __("Failed to activate plugin ':id': :message", [
                         'id' => $id,
@@ -157,13 +204,17 @@ class PluginController extends Controller
 
             if (! $this->registry->isInstalled($id)) {
                 $this->pluginManager->install($id);
+                $this->audit('plugin.installed', $id);
             }
 
             $this->pluginManager->activate($id);
+            $this->audit('plugin.activated', $id);
 
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('success', __("Plugin ':id' activated successfully.", ['id' => $id]));
         } catch (Throwable $e) {
+            $this->audit('plugin.activated', $id, [], $e);
+
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('error', __("Failed to activate plugin ':id': :message", ['id' => $id, 'message' => $e->getMessage()]));
         }
@@ -174,13 +225,17 @@ class PluginController extends Controller
      */
     public function disable(Request $request, string $id): RedirectResponse
     {
+        $force = $request->boolean('force', false);
+
         try {
-            $force = $request->boolean('force', false);
             $this->pluginManager->deactivate($id, $force);
+            $this->audit('plugin.deactivated', $id, ['force' => $force]);
 
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('success', __("Plugin ':id' deactivated successfully.", ['id' => $id]));
         } catch (Throwable $e) {
+            $this->audit('plugin.deactivated', $id, ['force' => $force], $e);
+
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('error', __("Failed to deactivate plugin ':id': :message", ['id' => $id, 'message' => $e->getMessage()]));
         }
@@ -193,10 +248,13 @@ class PluginController extends Controller
     {
         try {
             $this->pluginManager->install($id);
+            $this->audit('plugin.installed', $id);
 
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('success', __("Plugin ':id' installed successfully.", ['id' => $id]));
         } catch (Throwable $e) {
+            $this->audit('plugin.installed', $id, [], $e);
+
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('error', __("Failed to install plugin ':id': :message", ['id' => $id, 'message' => $e->getMessage()]));
         }
@@ -207,14 +265,18 @@ class PluginController extends Controller
      */
     public function uninstall(Request $request, string $id): RedirectResponse
     {
+        $purgeData = $request->boolean('purge_data', false);
+        $force = $request->boolean('force', false);
+
         try {
-            $purgeData = $request->boolean('purge_data', false);
-            $force = $request->boolean('force', false);
             $this->pluginManager->uninstall($id, $purgeData, $force);
+            $this->audit('plugin.uninstalled', $id, ['purge_data' => $purgeData, 'force' => $force]);
 
             return redirect()->route('admin.plugins.index')
                 ->with('success', __("Plugin ':id' uninstalled successfully.", ['id' => $id]));
         } catch (Throwable $e) {
+            $this->audit('plugin.uninstalled', $id, ['purge_data' => $purgeData, 'force' => $force], $e);
+
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('error', __("Failed to uninstall plugin ':id': :message", ['id' => $id, 'message' => $e->getMessage()]));
         }
@@ -227,10 +289,13 @@ class PluginController extends Controller
     {
         try {
             $this->pluginManager->delete($id);
+            $this->audit('plugin.deleted', $id);
 
             return redirect()->route('admin.plugins.index')
                 ->with('success', __("Extension ':id' deleted successfully.", ['id' => $id]));
         } catch (Throwable $e) {
+            $this->audit('plugin.deleted', $id, [], $e);
+
             return redirect()->back(fallback: route('admin.plugins.index'))
                 ->with('error', __("Failed to delete extension ':id': :message", ['id' => $id, 'message' => $e->getMessage()]));
         }

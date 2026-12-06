@@ -81,7 +81,7 @@ class FormsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.forms');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Check create form view
         $viewResponse = $this->actingAs($user)->get('/admin/forms/create');
@@ -255,7 +255,7 @@ class FormsPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.forms');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         /** @var Form $form */
         $form = Form::query()->create([

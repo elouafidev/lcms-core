@@ -96,7 +96,7 @@ class AdminPluginDetailTest extends TestCase
     public function test_returns_404_for_non_existent_plugin(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/plugins/non.existent-plugin');
         $response->assertNotFound();
@@ -105,7 +105,7 @@ class AdminPluginDetailTest extends TestCase
     public function test_admin_can_view_plugin_details_and_metadata(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/plugins/lcmscore.base-plugin');
 
@@ -128,7 +128,7 @@ class AdminPluginDetailTest extends TestCase
     public function test_shows_direct_dependencies_and_their_status(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/plugins/lcmscore.broken-deps-plugin');
 
@@ -142,7 +142,7 @@ class AdminPluginDetailTest extends TestCase
     public function test_shows_reverse_dependents_and_warns_on_deactivation_when_active(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Activate base plugin and dependent plugin
         $this->actingAs($user)->post('/admin/plugins/lcmscore.base-plugin/enable');
@@ -178,7 +178,7 @@ class AdminPluginDetailTest extends TestCase
     public function test_plugin_name_in_index_links_to_detail_page(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/plugins');
 
@@ -190,7 +190,7 @@ class AdminPluginDetailTest extends TestCase
     public function test_plugin_detail_always_shows_composer_section_even_without_requirements(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/plugins/lcmscore.base-plugin');
 
@@ -202,7 +202,7 @@ class AdminPluginDetailTest extends TestCase
     public function test_activation_blocked_when_requirements_are_unsatisfied(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // broken-deps-plugin depends on missing-plugin
         $response = $this->actingAs($user)->get('/admin/plugins/lcmscore.broken-deps-plugin');
@@ -223,7 +223,7 @@ class AdminPluginDetailTest extends TestCase
     public function test_index_shows_warning_badge_and_disabled_button_for_blocked_plugins(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/plugins');
 
