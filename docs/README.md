@@ -61,8 +61,8 @@ Tout plugin doit obligatoirement inclure à sa racine un fichier `plugin.json` v
     "email": "contact@exemple.com"
   },
   "compatibility": {
-    "php": "^8.2",
-    "lcms": "^2.0"
+    "php": "^8.3",
+    "cms": "^2.0"
   },
   "autoload": {
     "psr-4": {
@@ -73,7 +73,7 @@ Tout plugin doit obligatoirement inclure à sa racine un fichier `plugin.json` v
     "Plugins\\MonPlugin\\Providers\\MonPluginServiceProvider"
   ],
   "dependencies": {
-    "lcmscore.media-library": "^1.0"
+    "lcmscore.media-library": "^2.0"
   },
   "conflicts": [],
   "requirements": {

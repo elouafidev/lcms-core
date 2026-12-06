@@ -135,7 +135,7 @@ class PluginSeederTest extends TestCase
             'version' => '1.0.0',
             'description' => 'Test seeder plugin',
             'author' => ['name' => 'LCMS Core', 'email' => 'dev@lcmscore.local'],
-            'compatibility' => ['php' => '^8.2', 'cms' => '^1.0'],
+            'compatibility' => ['php' => '^8.3', 'cms' => '^2.0'],
             'autoload' => [
                 'psr-4' => ["Plugins\\{$studly}\\" => 'src/'],
             ],
