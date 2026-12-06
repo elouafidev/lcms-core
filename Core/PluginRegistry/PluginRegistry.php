@@ -29,7 +29,7 @@ class PluginRegistry
      */
     public function getAll(): Collection
     {
-        $discovered = $this->discovery->discover();
+        $discovered = $this->discovery->all();
 
         /** @var Collection<string, PluginRecord> $records */
         $records = PluginRecord::all()->keyBy('id');
@@ -67,7 +67,7 @@ class PluginRegistry
     public function getDiscovered(string $id): ?DiscoveredPlugin
     {
         /** @var DiscoveredPlugin|null $plugin */
-        $plugin = $this->discovery->discover()->get($id);
+        $plugin = $this->discovery->all()->get($id);
 
         return $plugin;
     }

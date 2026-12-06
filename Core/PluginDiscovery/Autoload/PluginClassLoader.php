@@ -28,6 +28,12 @@ class PluginClassLoader
         $normalizedPrefix = trim($prefix, '\\').'\\';
         $normalizedPath = rtrim(str_replace('\\', '/', $path), '/').'/';
 
+        // Idempotent: discovery runs more than once per process (boot, lifecycle
+        // operations); never stack the same prefix/path pair (P9-T7).
+        if (in_array($normalizedPath, $this->registeredPrefixes[$normalizedPrefix] ?? [], true)) {
+            return;
+        }
+
         $this->registeredPrefixes[$normalizedPrefix][] = $normalizedPath;
 
         if ($this->composerLoader !== null) {

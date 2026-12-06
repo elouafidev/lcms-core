@@ -90,14 +90,26 @@ class RbacManager
     }
 
     /**
-     * Get all permissions grouped by their group category.
+     * Get the assignable permissions grouped by their group category: Core
+     * permissions plus those of active plugins. Orphaned plugin permissions are
+     * hidden here (read-only) and purged by the permission synchronizer on the
+     * next lifecycle transition or boot resynchronization, never on GET (P9-T7).
      *
      * @return array<string, Collection<int, Permission>>
      */
     public function getPermissionsByGroup(): array
     {
         /** @var Collection<int, Permission> $all */
-        $all = Permission::orderBy('group')->orderBy('name')->get();
+        $all = Permission::query()
+            ->where(function ($query): void {
+                $query->whereNull('plugin_id')
+                    ->orWhereIn('plugin_id', function ($active): void {
+                        $active->select('id')->from('cms_plugins')->where('is_active', true);
+                    });
+            })
+            ->orderBy('group')
+            ->orderBy('name')
+            ->get();
 
         /** @var array<string, Collection<int, Permission>> $grouped */
         $grouped = $all->groupBy('group')->all();

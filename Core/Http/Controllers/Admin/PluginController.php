@@ -137,6 +137,9 @@ class PluginController extends Controller
      */
     public function index(): View
     {
+        // The plugin list always reflects the disk (and refreshes an existing
+        // discovery cache), so a plugin copied by hand shows up here (P9-T7).
+        $this->registry->getDiscovery()->discover();
         $plugins = $this->registry->getAll();
 
         $requirementsHealthMap = [];
