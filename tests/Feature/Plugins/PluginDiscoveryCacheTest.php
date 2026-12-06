@@ -83,7 +83,12 @@ class PluginDiscoveryCacheTest extends TestCase
         $this->assertSame(['acme.cached'], $plugins->keys()->all());
         $this->assertSame('Acme cached', $plugins->get('acme.cached')?->getManifest()->getName());
         $this->assertSame(str_replace('\\', '/', $this->pluginsDir).'/acme.cached', $plugins->get('acme.cached')?->getPath());
-        $this->assertArrayHasKey('Acme\\Cached\\', $loader->getRegisteredPrefixes(), 'Autoload is registered from the cache.');
+        $this->assertArrayNotHasKey('Acme\\Cached\\', $loader->getRegisteredPrefixes(), 'Discovery never registers autoloading (P9-T8).');
+
+        $cachedPlugin = $plugins->get('acme.cached');
+        $this->assertNotNull($cachedPlugin);
+        $fresh->registerAutoload($cachedPlugin);
+        $this->assertArrayHasKey('Acme\\Cached\\', $loader->getRegisteredPrefixes(), 'Autoload can be registered from cached data.');
     }
 
     public function test_cache_built_for_another_plugins_directory_is_ignored(): void

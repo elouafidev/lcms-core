@@ -39,12 +39,11 @@ class PublicSearchController extends Controller
             );
         }
 
-        $typeCounts = [
-            'all' => count($results),
-            'page' => count(array_filter($results, fn ($r) => $r->type === 'page')),
-            'post' => count(array_filter($results, fn ($r) => $r->type === 'post')),
-            'block' => count(array_filter($results, fn ($r) => $r->type === 'block')),
-        ];
+        /** @var array<string, int> $typeCounts */
+        $typeCounts = ['all' => count($results), 'page' => 0, 'post' => 0, 'block' => 0];
+        foreach ($results as $result) {
+            $typeCounts[$result->type] = ($typeCounts[$result->type] ?? 0) + 1;
+        }
 
         return view('search::public.index', compact('results', 'query', 'type', 'typeCounts'));
     }

@@ -74,6 +74,11 @@ class PluginSeedCommand extends Command
 
         $path = $discovered !== null ? $discovered->getPath() : $record->getPath();
 
+        // Seeders run the plugin's own code, even if it is not active (P9-T8).
+        if ($discovered !== null) {
+            $registry->getDiscovery()->registerAutoload($discovered);
+        }
+
         $this->info("Seeding plugin: {$id}...");
         $executed = $seederManager->seed($id, $path, $specificClass, $this);
 

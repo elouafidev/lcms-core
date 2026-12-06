@@ -42,6 +42,35 @@ class PluginClassLoader
     }
 
     /**
+     * Remove a PSR-4 prefix/path pair previously registered (P9-T8): an
+     * inactive plugin's classes must not be loadable any more.
+     */
+    public function unregister(string $prefix, string $path): void
+    {
+        $normalizedPrefix = trim($prefix, '\\').'\\';
+        $normalizedPath = rtrim(str_replace('\\', '/', $path), '/').'/';
+
+        $remaining = array_values(array_filter(
+            $this->registeredPrefixes[$normalizedPrefix] ?? [],
+            static fn (string $registered): bool => $registered !== $normalizedPath
+        ));
+
+        if ($remaining === []) {
+            unset($this->registeredPrefixes[$normalizedPrefix]);
+        } else {
+            $this->registeredPrefixes[$normalizedPrefix] = $remaining;
+        }
+
+        if ($this->composerLoader !== null) {
+            $kept = array_values(array_filter(
+                $this->composerLoader->getPrefixesPsr4()[$normalizedPrefix] ?? [],
+                static fn (string $registered): bool => rtrim(str_replace('\\', '/', $registered), '/').'/' !== $normalizedPath
+            ));
+            $this->composerLoader->setPsr4($normalizedPrefix, $kept);
+        }
+    }
+
+    /**
      * Get all prefixes registered during execution.
      *
      * @return array<string, list<string>>

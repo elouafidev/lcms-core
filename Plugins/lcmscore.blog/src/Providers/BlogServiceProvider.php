@@ -6,8 +6,10 @@ namespace Plugins\Blog\Providers;
 
 use Core\Admin\NavigationItem;
 use Core\Admin\NavigationRegistry;
+use Core\Contracts\ContentProviderRegistryInterface;
 use Core\Hooks\HookManager;
 use Illuminate\Support\ServiceProvider;
+use Plugins\Blog\Content\PostsContentProvider;
 
 class BlogServiceProvider extends ServiceProvider
 {
@@ -67,6 +69,14 @@ class BlogServiceProvider extends ServiceProvider
                     NavigationItem::make('blog-tags', 'Étiquettes', '/admin/blog/tags', 'bi bi-tags', 40, 'blog.tags.manage', 'lcmscore.blog'),
                 ]
             );
+        }
+
+        // Content providers for search / headless API (P9-T8 / ADR-0012).
+        if ($this->app->bound(ContentProviderRegistryInterface::class)) {
+            /** @var ContentProviderRegistryInterface $contentProviders */
+            $contentProviders = $this->app->make(ContentProviderRegistryInterface::class);
+            $contentProviders->registerSearchable('lcmscore.blog', PostsContentProvider::class);
+            $contentProviders->registerHeadless('lcmscore.blog', PostsContentProvider::class);
         }
     }
 }

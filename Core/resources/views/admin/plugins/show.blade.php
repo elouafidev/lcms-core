@@ -496,6 +496,30 @@
         </div>
     </div>
 
+    <!-- Optional integrations (suggests, P9-T8) -->
+    @php
+        $suggestedPlugins = $plugin->getManifest()->toArray()['suggests'] ?? [];
+    @endphp
+    @if(is_array($suggestedPlugins) && $suggestedPlugins !== [])
+        <div class="card card-outline card-secondary shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title fw-bold fs-6 mb-0">
+                    <i class="bi bi-puzzle me-1"></i> {{ __('Optional integrations') }}
+                </h5>
+                <small class="text-muted d-block mt-1">
+                    {{ __('Extensions this plugin can use when they are active; never required.') }}
+                </small>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach($suggestedPlugins as $suggestedId => $suggestedConstraint)
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><strong>{{ $suggestedId }}</strong> <code class="ms-2">{{ $suggestedConstraint }}</code></span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <!-- Composer Packages Requirements -->
     @php
         $composerPackages = isset($requirementsHealth) ? $requirementsHealth->getComposerPackages() : [];

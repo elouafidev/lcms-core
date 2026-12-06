@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Architecture;
 
+use Core\Contracts\ContentProviderRegistryInterface;
 use Core\Contracts\ContentSanitizerInterface;
+use Core\Contracts\HeadlessContentProviderInterface;
 use Core\Contracts\HookSubscriberInterface;
 use Core\Contracts\MediaStorageInterface;
 use Core\Contracts\NavigationItemContract;
 use Core\Contracts\PluginInterface;
 use Core\Contracts\PluginLifecycleListenerInterface;
 use Core\Contracts\PluginManifestInterface;
+use Core\Contracts\SearchableProviderInterface;
 use Core\Contracts\ThemeInterface;
 use Core\Contracts\ThemeManifestInterface;
 use DirectoryIterator;
@@ -31,6 +34,9 @@ class ContractsArchitectureTest extends TestCase
         NavigationItemContract::class,
         MediaStorageInterface::class,
         ContentSanitizerInterface::class,
+        SearchableProviderInterface::class,
+        HeadlessContentProviderInterface::class,
+        ContentProviderRegistryInterface::class,
         ThemeInterface::class,
         ThemeManifestInterface::class,
     ];

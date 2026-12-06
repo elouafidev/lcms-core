@@ -95,6 +95,7 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(PermissionRegistry::class);
         $this->app->singleton(PluginPermissionSynchronizer::class);
         $this->app->singleton(NavigationRegistry::class);
+        $this->app->singleton(Contracts\ContentProviderRegistryInterface::class, Content\ContentProviderRegistry::class);
         $this->app->singleton(SafeModeManager::class);
         $this->app->singleton(PluginQuarantineHandler::class);
         $this->app->singleton(PluginAssetManager::class);

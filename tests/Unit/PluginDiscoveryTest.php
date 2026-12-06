@@ -73,7 +73,11 @@ class PluginDiscoveryTest extends TestCase
         $this->assertFalse($plugin->isActive());
         $this->assertEquals(str_replace('\\', '/', $pluginDir), $plugin->getPath());
 
-        // Verify PSR-4 registration
+        // P9-T8: discovery alone never makes a plugin's classes autoloadable.
+        $this->assertArrayNotHasKey('Plugins\\DemoHello\\', $this->classLoader->getRegisteredPrefixes());
+
+        // Explicit registration (done by PluginManager for active plugins).
+        $this->discovery->registerAutoload($plugin);
         $registered = $this->classLoader->getRegisteredPrefixes();
         $this->assertArrayHasKey('Plugins\\DemoHello\\', $registered);
         $this->assertStringContainsString('/src/', $registered['Plugins\\DemoHello\\'][0]);
@@ -168,7 +172,9 @@ class Greeter
 PHP;
         file_put_contents($pluginDir.'/src/Greeter.php', $classContent);
 
-        $this->discovery->discover($this->tempPluginsDir);
+        $plugin = $this->discovery->discover($this->tempPluginsDir)->get('test.autoload-sample');
+        $this->assertNotNull($plugin);
+        $this->discovery->registerAutoload($plugin);
 
         // Instantiate dynamically via autoloading
         $className = 'Plugins\\TestAutoloadSample\\Greeter';

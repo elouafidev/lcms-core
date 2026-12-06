@@ -16,9 +16,8 @@ class SearchServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(SearchEngine::class, function () {
-            return new SearchEngine;
-        });
+        // Autowired with the Core ContentProviderRegistryInterface (P9-T8).
+        $this->app->singleton(SearchEngine::class);
     }
 
     /**

@@ -87,6 +87,17 @@ class ManifestValidator
 
         $conflicts = $this->conflictList($data, $id);
 
+        // Optional integrations (P9-T8 / ADR-0012): never enforced, only validated and displayed.
+        $suggests = $this->constraintMap($data, 'suggests');
+        foreach (array_keys($suggests) as $suggestedId) {
+            if ($suggestedId === $id || ! preg_match(self::ID_REGEX, $suggestedId)) {
+                throw InvalidManifestException::invalidReference('suggests', $suggestedId);
+            }
+        }
+        if (array_key_exists('suggests', $data)) {
+            $data['suggests'] = $suggests;
+        }
+
         /** @var list<array{key: string, label: string, description?: ?string, group?: ?string}> $permissions */
         $permissions = isset($data['permissions']) && is_array($data['permissions']) ? array_values($data['permissions']) : [];
 
