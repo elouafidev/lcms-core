@@ -112,7 +112,8 @@ class PluginManager
 
         $saved = $this->registry->save($record);
 
-        // Execute plugin migrations
+        // Migrations run the plugin's own code.
+        $this->registry->getDiscovery()->registerAutoload($discovered);
         $this->migrationManager->migrate($pluginId, $discovered->getPath());
 
         return $saved;
@@ -439,6 +440,12 @@ class PluginManager
         $this->permissionRegistry->unregisterByPlugin($pluginId);
         $this->permissionSynchronizer->revokePlugin($pluginId);
 
+        // An inactive plugin's classes are no longer autoloadable (P9-T8 / ADR-0012).
+        $discovered = $this->registry->getDiscovered($pluginId);
+        if ($discovered !== null) {
+            $this->registry->getDiscovery()->unregisterAutoload($discovered);
+        }
+
         return $record;
     }
 
@@ -528,6 +535,9 @@ class PluginManager
      */
     public function bootPlugin(PluginRecord $plugin): void
     {
+        // Only booted (active) plugins get their classes autoloadable (P9-T8 / ADR-0012).
+        $this->registerAutoload($plugin->id);
+
         $manifest = $plugin->getManifest();
 
         foreach ($manifest->getProviders() as $providerClass) {
@@ -619,6 +629,18 @@ class PluginManager
         $this->registry->getDiscovery()->discover();
 
         $this->logger?->info("Plugin '{$pluginId}' supprimé définitivement du système de fichiers.");
+    }
+
+    /**
+     * Make a plugin's classes autoloadable (active plugins at boot/activation,
+     * and explicit operations running the plugin's own code: install, seeding).
+     */
+    public function registerAutoload(string $pluginId): void
+    {
+        $discovered = $this->registry->getDiscovered($pluginId);
+        if ($discovered !== null) {
+            $this->registry->getDiscovery()->registerAutoload($discovered);
+        }
     }
 
     public function getPermissionSynchronizer(): PluginPermissionSynchronizer

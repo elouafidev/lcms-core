@@ -219,7 +219,6 @@ class PluginDiscovery
             }
 
             $manifest = PluginManifest::fromArray($entry['manifest'], (string) $id);
-            $this->registerAutoload($manifest, $entry['path']);
             $discovered[$manifest->getId()] = new DiscoveredPlugin($manifest, $entry['path'], 'AVAILABLE');
         }
 
@@ -326,8 +325,6 @@ class PluginDiscovery
             $manifest = $this->validator->validateFile($manifestPath);
             $normalizedPluginDir = str_replace('\\', '/', $pluginDir);
 
-            $this->registerAutoload($manifest, $normalizedPluginDir);
-
             $discoveredPlugin = new DiscoveredPlugin(
                 manifest: $manifest,
                 path: $normalizedPluginDir,
@@ -342,15 +339,41 @@ class PluginDiscovery
 
     /**
      * Register the plugin's PSR-4 prefixes (idempotent, see PluginClassLoader).
+     *
+     * Discovery itself never registers autoloading (P9-T8 / ADR-0012): only the
+     * PluginManager does, for active plugins (boot, activation) and for the
+     * lifecycle operations that run the plugin's own code (install).
      */
-    private function registerAutoload(PluginManifestInterface $manifest, string $normalizedPluginDir): void
+    public function registerAutoload(DiscoveredPlugin $plugin): void
     {
-        $autoload = $manifest->getAutoload();
-        if (isset($autoload['psr-4'])) {
-            foreach ($autoload['psr-4'] as $prefix => $relativeDir) {
-                $absoluteDir = $normalizedPluginDir.'/'.trim($relativeDir, '/\\');
-                $this->classLoader->register($prefix, $absoluteDir);
-            }
+        foreach ($this->autoloadDirectories($plugin->getManifest(), $plugin->getPath()) as [$prefix, $directory]) {
+            $this->classLoader->register($prefix, $directory);
         }
+    }
+
+    /**
+     * Remove the plugin's PSR-4 prefixes (on deactivation). Classes already
+     * loaded in this process stay loaded; new lookups fail.
+     */
+    public function unregisterAutoload(DiscoveredPlugin $plugin): void
+    {
+        foreach ($this->autoloadDirectories($plugin->getManifest(), $plugin->getPath()) as [$prefix, $directory]) {
+            $this->classLoader->unregister($prefix, $directory);
+        }
+    }
+
+    /**
+     * @return list<array{0: string, 1: string}>
+     */
+    private function autoloadDirectories(PluginManifestInterface $manifest, string $pluginDir): array
+    {
+        $normalizedPluginDir = rtrim(str_replace('\\', '/', $pluginDir), '/');
+
+        $directories = [];
+        foreach ($manifest->getAutoload()['psr-4'] ?? [] as $prefix => $relativeDir) {
+            $directories[] = [$prefix, $normalizedPluginDir.'/'.trim($relativeDir, '/\\')];
+        }
+
+        return $directories;
     }
 }

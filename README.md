@@ -13,7 +13,7 @@
   <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x%20%7C%2012.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-596%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-605%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -399,7 +399,20 @@ Chaque plugin est logé dans son propre sous-dossier au sein de `Plugins/{id}/` 
 - **`dependencies`** : chaque extension requise doit être active **et** dans une version qui satisfait la contrainte.
 - **`conflicts`** : liste d'identifiants. L'activation est refusée si une extension en conflit est active, que le conflit soit déclaré par l'une ou par l'autre.
 - **`requirements.composer`** : le paquet (`vendor/paquet`) ou l'extension PHP (`ext-nom`) doit être installé dans une version compatible.
+- **`suggests`** (facultatif) : extensions avec lesquelles celle-ci s'intègre si elles sont actives, par exemple `{"lcmscore.pages": "^1.0"}`. La clé est validée comme `dependencies`, n'est jamais imposée et apparaît dans la fiche de l'extension.
 - **Manifeste refusé** dès la découverte si une contrainte est invalide, si un identifiant est mal formé ou si l'extension se référence elle-même.
+
+**Isolation (règle d'or) :**
+
+- Seules les extensions **actives** ont leurs classes chargeables. La découverte ne fait que lire les manifestes ; l'autoload PSR-4 est enregistré au démarrage et à l'activation (et le temps d'une installation ou d'un `cms:plugin:seed`), puis retiré à la désactivation.
+- Une extension n'importe jamais les classes d'une autre. Pour exposer son contenu, elle implémente les contrats du Core `SearchableProviderInterface` (recherche) et `HeadlessContentProviderInterface` (API REST), puis s'enregistre dans son ServiceProvider :
+
+```php
+$this->app->make(\Core\Contracts\ContentProviderRegistryInterface::class)
+    ->registerSearchable('lcmscore.mon-plugin', MonContenuProvider::class);
+```
+
+- Le registre ne renvoie que les fournisseurs des extensions actives : le contenu d'une extension désactivée disparaît aussitôt de la recherche et de l'API, même si ses tables sont conservées. Toute collection enregistrée est servie par `GET /api/v1/content/{collection}` et `GET /api/v1/content/{collection}/{slug}`.
 
 ---
 

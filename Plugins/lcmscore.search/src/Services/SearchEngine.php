@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace Plugins\Search\Services;
 
-use Illuminate\Database\Eloquent\Builder;
+use Core\Contracts\ContentProviderRegistryInterface;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Plugins\Blocks\Models\Block;
-use Plugins\Blog\Models\Post;
-use Plugins\Pages\Models\Page;
 use Plugins\Search\DTO\SearchResult;
 use Plugins\Search\Models\SearchLog;
 
+/**
+ * Global search over the content providers registered by active plugins
+ * (P9-T8 / ADR-0012). This plugin never imports another plugin's models: a
+ * deactivated plugin's content disappears from the results immediately.
+ */
 class SearchEngine
 {
+    public function __construct(
+        private readonly ContentProviderRegistryInterface $contentProviders
+    ) {}
+
     /**
      * Execute global unified search across all publishable CMS entities.
      *
@@ -35,82 +41,19 @@ class SearchEngine
 
         $results = [];
 
-        // 1. Search Pages
-        if ($this->shouldSearchType('page', $typeFilter) && Schema::hasTable('plugin_pages') && class_exists(Page::class)) {
-            $pages = Page::query()
-                ->where('status', 'published')
-                ->where(function (Builder $q) use ($cleanTerm): void {
-                    $termLike = '%'.$cleanTerm.'%';
-                    $q->where('title', 'like', $termLike)
-                        ->orWhere('slug', 'like', $termLike)
-                        ->orWhere('content', 'like', $termLike);
-                })
-                ->take($limit)
-                ->get();
-
-            foreach ($pages as $page) {
-                /** @var Page $page */
-                $results[] = new SearchResult(
-                    title: $page->title,
-                    url: '/page/'.$page->slug,
-                    type: 'page',
-                    typeLabel: 'Page',
-                    snippet: $this->generateSnippet((string) $page->content, $cleanTerm),
-                    date: $page->published_at ? $page->published_at->format('d/m/Y') : ($page->created_at ? $page->created_at->format('d/m/Y') : null)
-                );
+        foreach ($this->contentProviders->searchables() as $type => $provider) {
+            if (! $this->shouldSearchType($type, $typeFilter)) {
+                continue;
             }
-        }
 
-        // 2. Search Blog Posts
-        if ($this->shouldSearchType('post', $typeFilter) && Schema::hasTable('plugin_blog_posts') && class_exists(Post::class)) {
-            $posts = Post::queryPublished()
-                ->where(function (Builder $q) use ($cleanTerm): void {
-                    $termLike = '%'.$cleanTerm.'%';
-                    $q->where('title', 'like', $termLike)
-                        ->orWhere('slug', 'like', $termLike)
-                        ->orWhere('excerpt', 'like', $termLike)
-                        ->orWhere('content', 'like', $termLike);
-                })
-                ->take($limit)
-                ->get();
-
-            foreach ($posts as $post) {
-                /** @var Post $post */
-                $content = $post->excerpt ?: (string) $post->content;
+            foreach ($provider->search($cleanTerm, $limit) as $item) {
                 $results[] = new SearchResult(
-                    title: $post->title,
-                    url: '/blog/'.$post->slug,
-                    type: 'post',
-                    typeLabel: 'Article',
-                    snippet: $this->generateSnippet($content, $cleanTerm),
-                    date: $post->published_at ? $post->published_at->format('d/m/Y') : ($post->created_at ? $post->created_at->format('d/m/Y') : null)
-                );
-            }
-        }
-
-        // 3. Search Content Blocks
-        if ($this->shouldSearchType('block', $typeFilter) && Schema::hasTable('plugin_blocks') && class_exists(Block::class)) {
-            $blocks = Block::query()
-                ->where('is_active', true)
-                ->where(function (Builder $q) use ($cleanTerm): void {
-                    $termLike = '%'.$cleanTerm.'%';
-                    $q->where('name', 'like', $termLike)
-                        ->orWhere('slug', 'like', $termLike)
-                        ->orWhere('content', 'like', $termLike);
-                })
-                ->take($limit)
-                ->get();
-
-            foreach ($blocks as $block) {
-                /** @var Block $block */
-                $contentStr = json_encode($block->content, JSON_UNESCAPED_UNICODE) ?: '';
-                $results[] = new SearchResult(
-                    title: $block->name,
-                    url: '/admin/blocks/'.$block->id.'/edit',
-                    type: 'block',
-                    typeLabel: 'Bloc',
-                    snippet: $this->generateSnippet($contentStr, $cleanTerm),
-                    date: $block->created_at ? $block->created_at->format('d/m/Y') : null
+                    title: $item->title,
+                    url: $item->url,
+                    type: $type,
+                    typeLabel: $provider->searchableLabel(),
+                    snippet: $this->generateSnippet($item->text, $cleanTerm),
+                    date: $item->date?->format('d/m/Y')
                 );
             }
         }
@@ -120,6 +63,16 @@ class SearchEngine
         }
 
         return array_slice($results, 0, $limit);
+    }
+
+    /**
+     * Searchable types currently available (active plugins), keyed by type.
+     *
+     * @return array<string, string>
+     */
+    public function availableTypes(): array
+    {
+        return array_map(fn ($provider): string => $provider->searchableLabel(), $this->contentProviders->searchables());
     }
 
     /**

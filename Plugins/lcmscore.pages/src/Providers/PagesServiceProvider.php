@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Plugins\Pages\Providers;
 
 use Core\Admin\NavigationRegistry;
+use Core\Contracts\ContentProviderRegistryInterface;
 use Illuminate\Support\ServiceProvider;
+use Plugins\Pages\Content\PagesContentProvider;
 
 class PagesServiceProvider extends ServiceProvider
 {
@@ -46,6 +48,14 @@ class PagesServiceProvider extends ServiceProvider
                 permission: 'pages.manage',
                 pluginId: 'lcmscore.pages'
             );
+        }
+
+        // Content providers for search / headless API (P9-T8 / ADR-0012).
+        if ($this->app->bound(ContentProviderRegistryInterface::class)) {
+            /** @var ContentProviderRegistryInterface $contentProviders */
+            $contentProviders = $this->app->make(ContentProviderRegistryInterface::class);
+            $contentProviders->registerSearchable('lcmscore.pages', PagesContentProvider::class);
+            $contentProviders->registerHeadless('lcmscore.pages', PagesContentProvider::class);
         }
     }
 }

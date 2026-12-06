@@ -21,6 +21,12 @@ Route::prefix('api/v1')->middleware(['api'])->group(function (): void {
     Route::get('/menus/{slug}', [ApiContentController::class, 'menu'])->name('api.v1.menus.show');
     Route::get('/blocks/{slug}', [ApiContentController::class, 'block'])->name('api.v1.blocks.show');
 
+    // Generic endpoints for any collection contributed by an active plugin (P9-T8).
+    Route::get('/content/{collection}', [ApiContentController::class, 'index'])
+        ->where('collection', '[a-z0-9][a-z0-9_-]*')->name('api.v1.content.index');
+    Route::get('/content/{collection}/{slug}', [ApiContentController::class, 'show'])
+        ->where('collection', '[a-z0-9][a-z0-9_-]*')->name('api.v1.content.show');
+
     // Protected Route requiring valid Bearer API Token
     Route::middleware([EnsureApiTokenIsValid::class])->group(function (): void {
         Route::get('/auth/verify', function () {

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Plugins\Menus\Providers;
 
 use Core\Admin\NavigationRegistry;
+use Core\Contracts\ContentProviderRegistryInterface;
 use Core\Hooks\HookManager;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Plugins\Menus\Content\MenusContentProvider;
 use Plugins\Menus\Services\MenuRenderer;
 
 class MenusServiceProvider extends ServiceProvider
@@ -74,5 +76,12 @@ class MenusServiceProvider extends ServiceProvider
         Blade::directive('menu', function (string $expression): string {
             return "<?php echo app(\\Plugins\\Menus\\Services\\MenuRenderer::class)->render({$expression}); ?>";
         });
+
+        // Content providers for search / headless API (P9-T8 / ADR-0012).
+        if ($this->app->bound(ContentProviderRegistryInterface::class)) {
+            /** @var ContentProviderRegistryInterface $contentProviders */
+            $contentProviders = $this->app->make(ContentProviderRegistryInterface::class);
+            $contentProviders->registerHeadless('lcmscore.menus', MenusContentProvider::class);
+        }
     }
 }

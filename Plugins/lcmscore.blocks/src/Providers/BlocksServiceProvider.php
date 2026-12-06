@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Plugins\Blocks\Providers;
 
 use Core\Admin\NavigationRegistry;
+use Core\Contracts\ContentProviderRegistryInterface;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Plugins\Blocks\Content\BlocksContentProvider;
 
 class BlocksServiceProvider extends ServiceProvider
 {
@@ -54,5 +56,13 @@ class BlocksServiceProvider extends ServiceProvider
         Blade::directive('renderBlock', function (string $expression): string {
             return "<?php echo \Plugins\Blocks\Models\Block::renderBySlug({$expression}); ?>";
         });
+
+        // Content providers for search / headless API (P9-T8 / ADR-0012).
+        if ($this->app->bound(ContentProviderRegistryInterface::class)) {
+            /** @var ContentProviderRegistryInterface $contentProviders */
+            $contentProviders = $this->app->make(ContentProviderRegistryInterface::class);
+            $contentProviders->registerSearchable('lcmscore.blocks', BlocksContentProvider::class);
+            $contentProviders->registerHeadless('lcmscore.blocks', BlocksContentProvider::class);
+        }
     }
 }
