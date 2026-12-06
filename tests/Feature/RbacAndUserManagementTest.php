@@ -27,7 +27,7 @@ class RbacAndUserManagementTest extends TestCase
     public function test_roles_index_lists_system_roles(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->get('/admin/roles');
         $response->assertOk();
@@ -39,7 +39,7 @@ class RbacAndUserManagementTest extends TestCase
     public function test_can_create_custom_role_with_permissions(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
         $permission = Permission::first();
         $this->assertNotNull($permission);
 
@@ -62,7 +62,7 @@ class RbacAndUserManagementTest extends TestCase
     public function test_cannot_delete_system_role(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
         $systemRole = Role::where('slug', 'super_admin')->first();
         $this->assertNotNull($systemRole);
 
@@ -76,7 +76,7 @@ class RbacAndUserManagementTest extends TestCase
     public function test_can_delete_custom_role(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
         $customRole = Role::create([
             'name' => 'Role Temporaire',
             'slug' => 'role_temp',
@@ -92,7 +92,7 @@ class RbacAndUserManagementTest extends TestCase
     public function test_users_index_lists_users(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create(['name' => 'Admin User']);
+        $admin = $this->createSuperAdmin(['name' => 'Admin User']);
 
         $response = $this->actingAs($admin)->get('/admin/users');
         $response->assertOk();
@@ -102,7 +102,7 @@ class RbacAndUserManagementTest extends TestCase
     public function test_create_user_with_role(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
         $editorRole = Role::where('slug', 'editor')->first();
         $this->assertNotNull($editorRole);
 
@@ -126,9 +126,9 @@ class RbacAndUserManagementTest extends TestCase
     public function test_toggle_user_status_deactivates_and_revokes_sessions(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
         /** @var User $target */
-        $target = User::factory()->create(['is_active' => true]);
+        $target = $this->createSuperAdmin(['is_active' => true]);
 
         if (Schema::hasTable('sessions')) {
             DB::table('sessions')->insert([
@@ -155,7 +155,7 @@ class RbacAndUserManagementTest extends TestCase
     public function test_user_cannot_deactivate_themselves(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create(['is_active' => true]);
+        $admin = $this->createSuperAdmin(['is_active' => true]);
 
         $response = $this->actingAs($admin)->post("/admin/users/{$admin->id}/toggle");
         $response->assertRedirect();
@@ -168,9 +168,9 @@ class RbacAndUserManagementTest extends TestCase
     public function test_admin_can_reset_2fa_for_user(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
         /** @var User $target */
-        $target = User::factory()->create([
+        $target = $this->createSuperAdmin([
             'two_factor_secret' => Crypt::encryptString('DUMMYSECRET'),
             'two_factor_confirmed_at' => now(),
         ]);

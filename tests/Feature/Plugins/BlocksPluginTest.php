@@ -74,7 +74,7 @@ class BlocksPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.blocks');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Check index and create forms
         $this->actingAs($user)->get('/admin/blocks')->assertOk();
@@ -211,7 +211,7 @@ class BlocksPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.blocks');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         /** @var Block $block */
         $block = Block::create([

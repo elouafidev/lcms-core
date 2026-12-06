@@ -81,7 +81,7 @@ class I18nPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.i18n');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Index view
         $this->actingAs($user)->get('/admin/i18n/languages')->assertOk();

@@ -13,7 +13,7 @@
   <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x%20%7C%2012.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-425%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-463%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -191,6 +191,27 @@ Le seeder du projet ([`database/seeders/UserSeeder.php`](database/seeders/UserSe
 | **Email** | `admin@lcms.local` |
 | **Mot de passe** | `Password123!` |
 | **Rôle / Droits** | `SuperAdmin` (accès complet aux modules d'administration, thèmes et extensions) |
+
+> ⚠️ Changez ce mot de passe dès la première connexion en dehors d'un environnement de développement.
+
+### 🛡️ Contrôle d'Accès à l'Administration
+
+- **Inscription publique désactivée par défaut.** Pour l'ouvrir, définissez `CMS_REGISTRATION_ENABLED=true` dans `.env`. Un compte auto-inscrit ne reçoit aucun rôle et n'a donc **aucun** accès à l'administration.
+- **Toute route `/admin*`** (noyau et extensions) exige trois contrôles :
+  - une session authentifiée (`auth`) ;
+  - un compte actif disposant d'au moins une permission (`admin.access`) ;
+  - la permission précise de l'action (`permission:<slug>`).
+- **Opérations réservées au rôle `super_admin` :** l'import d'extensions ZIP, l'import de thèmes ZIP et la mise à jour du Core.
+- **Journal d'audit :** les actions sur les extensions et les thèmes, ainsi que les commandes de récupération CLI, sont consignées dans `cms_audit_logs`.
+- **Mise à niveau depuis une version antérieure :** attribuez les permissions des extensions (`blog.posts.manage`, `pages.manage`…) aux rôles concernés depuis *Paramètres → Rôles*.
+
+Les auteurs d'extensions doivent protéger leurs routes d'administration ainsi :
+
+```php
+Route::prefix('admin/mon-plugin')
+    ->middleware(['web', 'auth', 'admin.access', 'permission:mon-plugin.manage'])
+    ->group(function (): void { /* ... */ });
+```
 
 ---
 

@@ -102,7 +102,7 @@ class PluginPermissionsSyncTest extends TestCase
     public function test_role_admin_views_display_plugin_permissions_and_clean_orphans(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // 1. Create a plugin permission
         Permission::create([
@@ -135,7 +135,7 @@ class PluginPermissionsSyncTest extends TestCase
     public function test_plugin_permissions_appear_in_role_create_when_plugin_is_active(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Create active plugin record and directory
         $this->createTestPlugin('lcmscore.faq', [

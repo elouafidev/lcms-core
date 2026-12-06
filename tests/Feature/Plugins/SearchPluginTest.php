@@ -90,7 +90,7 @@ class SearchPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.search');
 
         /** @var User $author */
-        $author = User::factory()->create();
+        $author = $this->createSuperAdmin();
 
         // Create a published page
         Page::query()->create([
@@ -155,7 +155,7 @@ class SearchPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.search');
 
         /** @var User $author */
-        $author = User::factory()->create();
+        $author = $this->createSuperAdmin();
 
         Page::query()->create([
             'title' => 'Page Unique Alpha',
@@ -259,7 +259,7 @@ class SearchPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.search');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // Seed some search logs
         SearchLog::record('laravel', 5);

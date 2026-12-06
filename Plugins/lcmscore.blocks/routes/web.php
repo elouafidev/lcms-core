@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Plugins\Blocks\Http\Controllers\AdminBlockController;
 
 // Admin Block Management Routes
-Route::prefix('admin/blocks')->middleware(['web', 'auth'])->group(function (): void {
+Route::prefix('admin/blocks')->middleware(['web', 'auth', 'admin.access', 'permission:blocks.manage'])->group(function (): void {
     Route::get('/', [AdminBlockController::class, 'index'])->name('admin.blocks.index');
     Route::get('/create', [AdminBlockController::class, 'create'])->name('admin.blocks.create');
     Route::post('/', [AdminBlockController::class, 'store'])->name('admin.blocks.store');

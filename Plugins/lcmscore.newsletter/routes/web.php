@@ -14,7 +14,7 @@ Route::middleware(['web'])->group(function (): void {
 });
 
 // Admin Newsletter Management Routes
-Route::prefix('admin/newsletter')->middleware(['web', 'auth'])->group(function (): void {
+Route::prefix('admin/newsletter')->middleware(['web', 'auth', 'admin.access', 'permission:newsletter.manage'])->group(function (): void {
     Route::get('/', [AdminNewsletterController::class, 'index'])->name('admin.newsletter.index');
     Route::post('/subscribers', [AdminNewsletterController::class, 'store'])->name('admin.newsletter.store');
     Route::post('/subscribers/{id}/toggle', [AdminNewsletterController::class, 'toggle'])->name('admin.newsletter.toggle');

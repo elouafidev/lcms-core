@@ -190,7 +190,7 @@ class SeoPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.seo');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Check viewing admin page
         $this->actingAs($user)->get('/admin/seo')->assertOk()->assertSee('Configuration SEO');
@@ -225,7 +225,7 @@ class SeoPluginTest extends TestCase
         SeoSetting::set('persisted_key', 'persisted_value');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
         $this->actingAs($user)->get('/admin/seo')->assertOk();
 
         // Deactivate plugin

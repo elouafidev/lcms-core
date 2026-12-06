@@ -89,7 +89,7 @@ class CoreZipUpdaterTest extends TestCase
     public function test_admin_can_view_update_page(): void
     {
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->get('/admin/settings/update');
         $response->assertOk();
@@ -166,7 +166,7 @@ class CoreZipUpdaterTest extends TestCase
         ]);
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         $uploadedFile = new UploadedFile($zipPath, 'valid_update.zip', 'application/zip', null, true);
 

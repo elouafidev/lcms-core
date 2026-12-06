@@ -222,7 +222,7 @@ class AdminNavigationRegistryTest extends TestCase
         );
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // 2. Visit /admin: sidebar must display the CRM navigation item
         $response = $this->actingAs($admin)->get('/admin');

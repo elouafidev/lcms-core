@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use Core\CoreServiceProvider;
 use Core\Http\Middleware\SetLocale;
+use Core\RBAC\Middleware\EnsureAdminAccess;
 use Core\RBAC\Middleware\EnsureUserHasPermission;
+use Core\RBAC\Middleware\EnsureUserIsSuperAdmin;
+use Core\RBAC\Middleware\ProtectAdminArea;
 use Core\Settings\Middleware\CheckMaintenanceMode;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,10 +24,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
             CheckMaintenanceMode::class,
+            // Safety net: every /admin* request by an authenticated user requires admin access (ADR-0007).
+            ProtectAdminArea::class,
         ]);
 
         $middleware->alias([
             'permission' => EnsureUserHasPermission::class,
+            'admin.access' => EnsureAdminAccess::class,
+            'super_admin' => EnsureUserIsSuperAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

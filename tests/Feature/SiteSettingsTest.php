@@ -31,7 +31,7 @@ class SiteSettingsTest extends TestCase
     public function test_authenticated_user_can_view_site_settings(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/settings/site');
         $response->assertOk();
@@ -43,7 +43,7 @@ class SiteSettingsTest extends TestCase
     public function test_update_general_settings_persists_in_database(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->post('/admin/settings/site/general', [
             'site_name' => 'Mon Super CMS LCMS',
@@ -68,7 +68,7 @@ class SiteSettingsTest extends TestCase
     public function test_update_smtp_settings_stores_encrypted_password(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->post('/admin/settings/site/smtp', [
             'mail_host' => 'smtp.mailtrap.io',
@@ -96,7 +96,7 @@ class SiteSettingsTest extends TestCase
         Mail::fake();
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->postJson('/admin/settings/site/smtp/test', [
             'test_email' => 'test@example.com',
@@ -145,11 +145,7 @@ class SiteSettingsTest extends TestCase
         $settingManager->set('maintenance_mode', true, 'boolean', 'general');
 
         /** @var User $admin */
-        $admin = User::factory()->create();
-        $superAdminRole = \Core\RBAC\Models\Role::where('slug', 'super_admin')->first();
-        if ($superAdminRole) {
-            $admin->roles()->attach($superAdminRole->id);
-        }
+        $admin = $this->createSuperAdmin();
 
         $response = $this->actingAs($admin)->get('/');
         $response->assertOk();
@@ -158,7 +154,7 @@ class SiteSettingsTest extends TestCase
     public function test_site_settings_displays_storage_and_cache_tab(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/settings/site');
         $response->assertOk();
@@ -172,7 +168,7 @@ class SiteSettingsTest extends TestCase
     public function test_admin_can_link_storage_via_web_post(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->post('/admin/settings/site/storage/link', [
             'force' => '1',
@@ -185,7 +181,7 @@ class SiteSettingsTest extends TestCase
     public function test_admin_can_link_storage_via_ajax_json(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->postJson('/admin/settings/site/storage/link', [
             'force' => true,
@@ -198,7 +194,7 @@ class SiteSettingsTest extends TestCase
     public function test_admin_can_clear_all_caches_via_web_post(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->post('/admin/settings/site/cache/clear', [
             'type' => 'all',
@@ -211,7 +207,7 @@ class SiteSettingsTest extends TestCase
     public function test_admin_can_clear_specific_caches_via_ajax(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         foreach (['cache', 'views', 'routes', 'config'] as $type) {
             $response = $this->actingAs($user)->postJson('/admin/settings/site/cache/clear', [
@@ -226,7 +222,7 @@ class SiteSettingsTest extends TestCase
     public function test_clear_cache_with_invalid_type_fails_validation(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->postJson('/admin/settings/site/cache/clear', [
             'type' => 'unsupported_type',

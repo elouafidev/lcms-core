@@ -87,7 +87,7 @@ class BlogPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.blog');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Index view
         $this->actingAs($user)->get('/admin/blog/categories')->assertOk();
@@ -123,7 +123,7 @@ class BlogPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.blog');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         // Index view
         $this->actingAs($user)->get('/admin/blog/tags')->assertOk();
@@ -155,7 +155,7 @@ class BlogPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.blog');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         /** @var Category $category */
         $category = Category::create([

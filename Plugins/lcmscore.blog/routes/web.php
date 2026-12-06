@@ -18,23 +18,31 @@ Route::prefix('blog')->group(function (): void {
 });
 
 // Admin Management Routes
-Route::prefix('admin/blog')->middleware(['web', 'auth'])->group(function (): void {
+Route::prefix('admin/blog')->middleware(['web', 'auth', 'admin.access'])->group(function (): void {
     // Posts
-    Route::get('/posts', [AdminPostController::class, 'index'])->name('admin.blog.posts.index');
-    Route::get('/posts/create', [AdminPostController::class, 'create'])->name('admin.blog.posts.create');
-    Route::post('/posts', [AdminPostController::class, 'store'])->name('admin.blog.posts.store');
-    Route::get('/posts/{id}/edit', [AdminPostController::class, 'edit'])->name('admin.blog.posts.edit');
-    Route::put('/posts/{id}', [AdminPostController::class, 'update'])->name('admin.blog.posts.update');
-    Route::delete('/posts/{id}', [AdminPostController::class, 'destroy'])->name('admin.blog.posts.destroy');
+    Route::middleware('permission:blog.posts.manage')->group(function (): void {
+        Route::get('/posts', [AdminPostController::class, 'index'])->name('admin.blog.posts.index');
+        Route::get('/posts/create', [AdminPostController::class, 'create'])->name('admin.blog.posts.create');
+        Route::post('/posts', [AdminPostController::class, 'store'])->name('admin.blog.posts.store');
+        Route::get('/posts/{id}/edit', [AdminPostController::class, 'edit'])->name('admin.blog.posts.edit');
+        Route::put('/posts/{id}', [AdminPostController::class, 'update'])->name('admin.blog.posts.update');
+        Route::delete('/posts/{id}', [AdminPostController::class, 'destroy'])->name('admin.blog.posts.destroy');
+
+    });
 
     // Categories
-    Route::get('/categories', [AdminCategoryController::class, 'index'])->name('admin.blog.categories.index');
-    Route::post('/categories', [AdminCategoryController::class, 'store'])->name('admin.blog.categories.store');
-    Route::put('/categories/{id}', [AdminCategoryController::class, 'update'])->name('admin.blog.categories.update');
-    Route::delete('/categories/{id}', [AdminCategoryController::class, 'destroy'])->name('admin.blog.categories.destroy');
+    Route::middleware('permission:blog.categories.manage')->group(function (): void {
+        Route::get('/categories', [AdminCategoryController::class, 'index'])->name('admin.blog.categories.index');
+        Route::post('/categories', [AdminCategoryController::class, 'store'])->name('admin.blog.categories.store');
+        Route::put('/categories/{id}', [AdminCategoryController::class, 'update'])->name('admin.blog.categories.update');
+        Route::delete('/categories/{id}', [AdminCategoryController::class, 'destroy'])->name('admin.blog.categories.destroy');
+
+    });
 
     // Tags
-    Route::get('/tags', [AdminTagController::class, 'index'])->name('admin.blog.tags.index');
-    Route::post('/tags', [AdminTagController::class, 'store'])->name('admin.blog.tags.store');
-    Route::delete('/tags/{id}', [AdminTagController::class, 'destroy'])->name('admin.blog.tags.destroy');
+    Route::middleware('permission:blog.tags.manage')->group(function (): void {
+        Route::get('/tags', [AdminTagController::class, 'index'])->name('admin.blog.tags.index');
+        Route::post('/tags', [AdminTagController::class, 'store'])->name('admin.blog.tags.store');
+        Route::delete('/tags/{id}', [AdminTagController::class, 'destroy'])->name('admin.blog.tags.destroy');
+    });
 });

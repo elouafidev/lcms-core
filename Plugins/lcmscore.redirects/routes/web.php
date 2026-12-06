@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Plugins\Redirects\Http\Controllers\AdminRedirectController;
 
 // Admin Redirects & 404 Management Routes
-Route::prefix('admin/redirects')->middleware(['web', 'auth'])->group(function (): void {
+Route::prefix('admin/redirects')->middleware(['web', 'auth', 'admin.access', 'permission:redirects.manage'])->group(function (): void {
     Route::get('/', [AdminRedirectController::class, 'index'])->name('admin.redirects.index');
     Route::get('/create', [AdminRedirectController::class, 'create'])->name('admin.redirects.create');
     Route::post('/', [AdminRedirectController::class, 'store'])->name('admin.redirects.store');

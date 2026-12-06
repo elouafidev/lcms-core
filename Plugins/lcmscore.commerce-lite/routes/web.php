@@ -29,7 +29,7 @@ Route::middleware(['web'])->group(function (): void {
 });
 
 // Admin Commerce Routes
-Route::prefix('admin/commerce')->middleware(['web', 'auth'])->group(function (): void {
+Route::prefix('admin/commerce')->middleware(['web', 'auth', 'admin.access', 'permission:commerce.manage'])->group(function (): void {
     // Gestion des Commandes
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('admin.commerce.orders.index');
     Route::get('/orders/{id}', [AdminOrderController::class, 'show'])->name('admin.commerce.orders.show');

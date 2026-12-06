@@ -210,7 +210,7 @@ class SafeModeAndQuarantineTest extends TestCase
         ]);
 
         /** @var User $admin */
-        $admin = User::factory()->create();
+        $admin = $this->createSuperAdmin();
 
         // 2. HTTP request to /admin/plugins must return HTTP 200 without crashing
         $response = $this->actingAs($admin)->get('/admin/plugins');

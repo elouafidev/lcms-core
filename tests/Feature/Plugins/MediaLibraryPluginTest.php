@@ -118,7 +118,7 @@ class MediaLibraryPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.media-library');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->get('/admin/media');
 
@@ -132,7 +132,7 @@ class MediaLibraryPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.media-library');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $file = UploadedFile::fake()->create('portfolio.jpg', 100, 'image/jpeg');
 
@@ -158,7 +158,7 @@ class MediaLibraryPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.media-library');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $file = UploadedFile::fake()->create('document.pdf', 200, 'application/pdf');
 
@@ -180,7 +180,7 @@ class MediaLibraryPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.media-library');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $file = UploadedFile::fake()->create('photo.png', 150, 'image/png');
 
@@ -202,7 +202,7 @@ class MediaLibraryPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.media-library');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $maliciousFile = UploadedFile::fake()->create('exploit.php', 10, 'application/x-php');
 
@@ -224,7 +224,7 @@ class MediaLibraryPluginTest extends TestCase
         $metadata = $storage->store(UploadedFile::fake()->create('temp.png', 50, 'image/png'), 'media');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         $response = $this->actingAs($user)->deleteJson('/admin/media/'.$metadata['id']);
 
@@ -274,7 +274,7 @@ class MediaLibraryPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.media-library');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         /** @var MediaStorageInterface $storage */
         $storage = $this->app->make(MediaStorageInterface::class);
@@ -303,7 +303,7 @@ class MediaLibraryPluginTest extends TestCase
         $this->pluginManager->activate('lcmscore.media-library');
 
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = $this->createSuperAdmin();
 
         /** @var MediaStorageInterface $storage */
         $storage = $this->app->make(MediaStorageInterface::class);

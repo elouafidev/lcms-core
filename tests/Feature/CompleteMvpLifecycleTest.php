@@ -85,7 +85,7 @@ class CompleteMvpLifecycleTest extends TestCase
 
         // 4. Admin Panel GUI Check: /admin/plugins reflects ACTIVE status
         /** @var User $adminUser */
-        $adminUser = User::factory()->create();
+        $adminUser = $this->createSuperAdmin();
         $adminResponse = $this->actingAs($adminUser)->get('/admin/plugins');
         $adminResponse->assertOk();
         $adminResponse->assertSee($pluginId);

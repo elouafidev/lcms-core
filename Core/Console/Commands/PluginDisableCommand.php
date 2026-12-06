@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands;
 
+use Core\Console\Commands\Concerns\AuditsCliActions;
 use Core\PluginManager\PluginManager;
 use Core\PluginRegistry\PluginRegistry;
 use Illuminate\Console\Command;
@@ -11,6 +12,8 @@ use Throwable;
 
 class PluginDisableCommand extends Command
 {
+    use AuditsCliActions;
+
     /**
      * The name and signature of the console command.
      *
@@ -44,10 +47,12 @@ class PluginDisableCommand extends Command
 
         try {
             $pluginManager->deactivate($id);
+            $this->auditCliAction('plugin.deactivated', 'Plugin', $id);
             $this->info("Plugin '{$id}' has been disabled successfully.");
 
             return self::SUCCESS;
         } catch (Throwable $e) {
+            $this->auditCliAction('plugin.deactivated.failed', 'Plugin', $id, ['error' => $e->getMessage()]);
             $this->error("Failed to disable plugin '{$id}': ".$e->getMessage());
 
             return self::FAILURE;
