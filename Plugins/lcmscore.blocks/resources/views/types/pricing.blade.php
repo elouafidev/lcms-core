@@ -49,7 +49,7 @@
                         </ul>
 
                         <div class="d-grid mt-auto">
-                            <a href="{{ $item['button_url'] ?? '#' }}" class="btn {{ $isFeatured ? 'btn-primary' : 'btn-outline-primary' }} rounded-pill py-2 fw-semibold">
+                            <a href="@safeUrl($item['button_url'] ?? '#')" class="btn {{ $isFeatured ? 'btn-primary' : 'btn-outline-primary' }} rounded-pill py-2 fw-semibold">
                                 {{ $item['button_text'] ?? 'Choisir cette offre' }}
                             </a>
                         </div>

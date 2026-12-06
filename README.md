@@ -13,7 +13,7 @@
   <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x%20%7C%2012.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-463%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-518%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -211,6 +211,21 @@ Les auteurs d'extensions doivent protéger leurs routes d'administration ainsi :
 Route::prefix('admin/mon-plugin')
     ->middleware(['web', 'auth', 'admin.access', 'permission:mon-plugin.manage'])
     ->group(function (): void { /* ... */ });
+```
+
+### 🧼 Assainissement du Contenu (anti-XSS)
+
+- Le contenu riche des pages et des articles, ainsi que les blocs HTML libres, est assaini **à l'enregistrement et à l'affichage** par le contrat `Core\Contracts\ContentSanitizerInterface` (implémenté avec `symfony/html-sanitizer`, en liste blanche).
+- Sont retirés : `<script>`, `<iframe>`, `<form>`, `<svg>` en ligne, les attributs `on*`, les URL `javascript:`/`data:` et l'élément `<style>`.
+- Les URL saisies (boutons de blocs, menus) n'acceptent que `http(s)`, `mailto`, `tel` et les chemins relatifs.
+- La médiathèque **refuse les fichiers SVG**.
+
+Dans vos thèmes et extensions, n'affichez jamais de contenu saisi avec `{!! !!}` ; utilisez les directives fournies par le Core :
+
+```blade
+@safeHtml($page->content)          {{-- contenu éditorial --}}
+@safeCustomHtml($data['html'])     {{-- HTML libre (autorise style="") --}}
+<a href="@safeUrl($item['url'])">  {{-- URL neutralisée et échappée --}}
 ```
 
 ---

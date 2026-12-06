@@ -78,7 +78,9 @@ class MediaController extends Controller
                 'required',
                 'file',
                 'max:10240', // 10MB
-                'mimes:jpg,jpeg,png,gif,webp,svg,pdf',
+                // SVG is refused: it can embed scripts executed when the file is opened directly (ADR-0008).
+                'mimes:jpg,jpeg,png,gif,webp,pdf',
+                'extensions:jpg,jpeg,png,gif,webp,pdf',
             ],
             'alt_text' => ['nullable', 'string', 'max:255'],
         ]);

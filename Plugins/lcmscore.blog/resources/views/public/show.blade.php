@@ -110,7 +110,7 @@
 
             <!-- Body Content -->
             <div class="post-article-content mb-5">
-                {!! $post->content !!}
+                @safeHtml($post->content)
             </div>
 
             <!-- Tags -->

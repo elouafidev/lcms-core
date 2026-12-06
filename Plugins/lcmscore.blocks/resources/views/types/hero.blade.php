@@ -1,12 +1,13 @@
 @php
+    $__sanitizer = app(\Core\Contracts\ContentSanitizerInterface::class);
     $badge = $data['badge'] ?? null;
     $title = $data['title'] ?? 'Titre du Hero';
     $subtitle = $data['subtitle'] ?? '';
     $btnPrimaryText = $data['primary_btn_text'] ?? null;
-    $btnPrimaryUrl = $data['primary_btn_url'] ?? '#';
+    $btnPrimaryUrl = $__sanitizer->sanitizeUrl($data['primary_btn_url'] ?? null);
     $btnSecondaryText = $data['secondary_btn_text'] ?? null;
-    $btnSecondaryUrl = $data['secondary_btn_url'] ?? '#';
-    $bgImage = $data['background_image'] ?? null;
+    $btnSecondaryUrl = $__sanitizer->sanitizeUrl($data['secondary_btn_url'] ?? null);
+    $bgImage = $__sanitizer->sanitizeUrl($data['background_image'] ?? null, '') ?: null;
     $style = $data['style'] ?? 'dark';
     $isDark = ($style === 'dark');
 @endphp

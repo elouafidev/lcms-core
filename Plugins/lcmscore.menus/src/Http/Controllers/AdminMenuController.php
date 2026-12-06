@@ -117,7 +117,8 @@ class AdminMenuController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'url' => 'required|string|max:500',
+            // Only web, mail, phone, relative or anchor links: blocks javascript:/data:/vbscript: (ADR-0008).
+            'url' => ['required', 'string', 'max:500', 'regex:/^(https?:\/\/|mailto:|tel:|\/|#|\?|[^:\/?#\s]+(\/|$|\?|#))/i', 'not_regex:/^\s*(javascript|data|vbscript)\s*:/i'],
             'parent_id' => 'nullable|integer|exists:plugin_menu_items,id',
             'target' => 'nullable|string|in:_self,_blank',
             'icon' => 'nullable|string|max:50',

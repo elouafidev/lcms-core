@@ -33,7 +33,8 @@
         "laravel/tinker": "^3.0",
         "laravel/ui": "^4.6",
         "pragmarx/google2fa": "^9.1",
-        "spatie/schema-org": "^4.0"
+        "spatie/schema-org": "^4.0",
+        "symfony/html-sanitizer": "^7.4"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

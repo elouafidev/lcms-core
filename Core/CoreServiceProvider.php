@@ -17,6 +17,7 @@ use Core\Console\Commands\SafeModeCommand;
 use Core\Console\Commands\ThemeActivateCommand;
 use Core\Console\Commands\ThemeListCommand;
 use Core\Console\Commands\ThemePublishAssetsCommand;
+use Core\Contracts\ContentSanitizerInterface;
 use Core\DependencyResolver\DependencyResolver;
 use Core\Hooks\HookManager;
 use Core\Lifecycle\PluginMigrationManager;
@@ -33,6 +34,7 @@ use Core\RBAC\Services\RbacManager;
 use Core\Recovery\PluginQuarantineHandler;
 use Core\Recovery\SafeModeManager;
 use Core\Security\Audit\AuditLogger;
+use Core\Security\Content\HtmlContentSanitizer;
 use Core\Security\Services\RecoveryCodeService;
 use Core\Security\Services\TotpService;
 use Core\Settings\Services\MailTesterService;
@@ -43,6 +45,7 @@ use Core\Themes\ThemeManager;
 use Core\Themes\ThemeZipInstaller;
 use Core\Updater\CoreZipUpdater;
 use Core\Updater\Services\BackupService;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
 class CoreServiceProvider extends ServiceProvider
@@ -109,6 +112,9 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(RbacManager::class);
         $this->app->singleton(MailTesterService::class);
 
+        // Public content sanitization contract (ADR-0008)
+        $this->app->singleton(ContentSanitizerInterface::class, HtmlContentSanitizer::class);
+
         // Core Updater Services
         $this->app->singleton(BackupService::class);
         $this->app->singleton(CoreZipUpdater::class);
@@ -148,6 +154,8 @@ class CoreServiceProvider extends ServiceProvider
             ]);
         }
 
+        $this->registerContentSanitizerDirectives();
+
         $this->app->make(SettingManager::class)->loadAndApplyConfigOverrides();
 
         $hookManager = $this->app->make(HookManager::class);
@@ -183,5 +191,32 @@ class CoreServiceProvider extends ServiceProvider
             $this->app->make(PluginManager::class)->boot();
             $this->app->make(ThemeManager::class)->boot();
         });
+    }
+
+    /**
+     * Blade directives that render author-provided HTML through the sanitizer (ADR-0008):
+     *   safeHtml(expr)        editorial rich text (pages, posts…)
+     *   safeCustomHtml(expr)  "custom HTML" blocks (also allows style/class attributes)
+     *   safeUrl(expr)         author-provided link / media URL, escaped
+     */
+    private function registerContentSanitizerDirectives(): void
+    {
+        $contract = '\\'.ContentSanitizerInterface::class;
+
+        Blade::directive(
+            'safeHtml',
+            static fn (string $expression): string => '<?php echo app('.$contract.'::class)->sanitizeRichText((string) ('.$expression.')); ?>'
+        );
+
+        Blade::directive(
+            'safeCustomHtml',
+            static fn (string $expression): string => '<?php echo app('.$contract.'::class)->sanitizeCustomHtml((string) ('.$expression.')); ?>'
+        );
+
+        // safeUrl(expr): HTML-escaped URL with script-capable schemes replaced by "#".
+        Blade::directive(
+            'safeUrl',
+            static fn (string $expression): string => '<?php echo e(app('.$contract.'::class)->sanitizeUrl((string) ('.$expression.'))); ?>'
+        );
     }
 }

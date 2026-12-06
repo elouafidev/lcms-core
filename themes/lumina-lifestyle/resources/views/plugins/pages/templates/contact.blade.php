@@ -50,7 +50,7 @@
 
                 @if($page->content)
                     <div class="text-muted small">
-                        {!! $page->content !!}
+                        @safeHtml($page->content)
                     </div>
                 @endif
             </div>
