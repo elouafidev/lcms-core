@@ -44,4 +44,39 @@ return [
     'version' => env('CMS_VERSION', '2.0.0'),
 
     'table_prefix' => env('CMS_TABLE_PREFIX', 'cms_'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Core Updates (P9-T5, ADR-0009)
+    |--------------------------------------------------------------------------
+    |
+    | Core update packages must be signed (Ed25519) by a trusted key. Only the
+    | PUBLIC keys live here (base64, comma separated). Generate a key pair with
+    | `php artisan cms:update:keygen` and build packages with
+    | `php artisan cms:update:package`. Without any trusted key, every Core
+    | update is refused (fail closed).
+    |
+    | database_backup: "required" refuses an update when the database cannot be
+    | snapshotted (sqlite file, mysqldump/mariadb-dump, pg_dump); "best_effort"
+    | continues and relies on rolling back the update's migration batch.
+    |
+    */
+    'updates' => [
+        'public_keys' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('CMS_UPDATE_PUBLIC_KEYS', ''))
+        ))),
+        'database_backup' => env('CMS_UPDATE_DATABASE_BACKUP', 'required'),
+        'limits' => [
+            'max_entries' => (int) env('CMS_UPDATE_MAX_ENTRIES', 10000),
+            'max_uncompressed_bytes' => (int) env('CMS_UPDATE_MAX_UNCOMPRESSED_BYTES', 268435456), // 256 MiB
+            'max_compression_ratio' => (int) env('CMS_UPDATE_MAX_COMPRESSION_RATIO', 100),
+        ],
+        'binaries' => [
+            'mysqldump' => env('CMS_UPDATE_MYSQLDUMP_PATH', 'mysqldump'),
+            'mysql' => env('CMS_UPDATE_MYSQL_PATH', 'mysql'),
+            'pg_dump' => env('CMS_UPDATE_PG_DUMP_PATH', 'pg_dump'),
+            'pg_restore' => env('CMS_UPDATE_PG_RESTORE_PATH', 'pg_restore'),
+        ],
+    ],
 ];

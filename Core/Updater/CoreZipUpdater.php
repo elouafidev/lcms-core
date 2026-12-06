@@ -6,32 +6,54 @@ namespace Core\Updater;
 
 use Core\Models\User;
 use Core\Security\Audit\AuditLogger;
+use Core\Updater\Exceptions\DatabaseBackupException;
+use Core\Updater\Exceptions\InvalidUpdatePackageException;
 use Core\Updater\Models\UpdateHistory;
 use Core\Updater\Services\BackupService;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\File;
+use Core\Updater\Services\DatabaseBackupService;
+use Core\Updater\Services\DatabaseSnapshot;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\DatabaseManager;
+use Illuminate\Filesystem\Filesystem;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
-use ZipArchive;
 
+/**
+ * Applies signed Core update packages (P9-T5, ADR-0009).
+ *
+ * Phases:
+ *  1. verify   — signature, hashes, versions, archive safety (no change made);
+ *  2. prepare  — maintenance mode, database snapshot, file pre-images (no change made);
+ *  3. apply    — copy files, run migrations, clear caches;
+ *  4. on error — restore the database (snapshot, else roll back the update's
+ *                migration batches), then restore files and remove created ones.
+ */
 class CoreZipUpdater
 {
-    /**
-     * Allowed top-level directory prefixes for Core updates.
-     *
-     * @var list<string>
-     */
-    private const ALLOWED_PREFIXES = [
-        'Core/',
-        'config/cms.php',
-        'database/migrations/',
-    ];
+    public const STATUS_PENDING = 'PENDING';
+
+    public const STATUS_SUCCESS = 'SUCCESS';
+
+    public const STATUS_ROLLED_BACK = 'ROLLED_BACK';
+
+    public const STATUS_ROLLBACK_FAILED = 'ROLLBACK_FAILED';
 
     private string $targetBasePath;
 
     public function __construct(
-        private BackupService $backupService,
-        private AuditLogger $auditLogger,
+        private readonly BackupService $backupService,
+        private readonly AuditLogger $auditLogger,
+        private readonly UpdatePackageVerifier $verifier,
+        private readonly DatabaseBackupService $databaseBackup,
+        private readonly ConsoleKernel $artisan,
+        private readonly Application $app,
+        private readonly ConfigRepository $config,
+        private readonly DatabaseManager $db,
+        private readonly Filesystem $files,
+        private readonly LoggerInterface $logger,
         ?string $targetBasePath = null
     ) {
         $this->targetBasePath = $targetBasePath ?? base_path();
@@ -50,183 +72,285 @@ class CoreZipUpdater
     }
 
     /**
-     * Apply a verified update from a ZIP archive.
+     * Whether at least one trusted signing key is configured.
+     */
+    public function hasTrustedKeys(): bool
+    {
+        $keys = $this->config->get('cms.updates.public_keys', []);
+
+        return is_array($keys) && $keys !== [];
+    }
+
+    /**
+     * Apply a signed update package.
      *
      * @return array{success: bool, from_version: string, to_version: string, backup_path: string}
      */
     public function updateFromZip(string $zipFilePath, ?User $user = null): array
     {
-        if (! file_exists($zipFilePath)) {
-            throw new RuntimeException("Le fichier d'archive ZIP est introuvable : {$zipFilePath}");
+        $currentVersion = (string) $this->config->get('cms.version', '2.0.0');
+
+        // 1. Verify (nothing is modified on failure).
+        try {
+            $package = $this->verifier->verifyAndExtract($zipFilePath, $currentVersion, storage_path('app/cms-updates-temp'));
+        } catch (InvalidUpdatePackageException $e) {
+            $this->audit('core.update.rejected', null, ['version' => $currentVersion], ['reason' => $e->getMessage()], $user);
+
+            throw $e;
         }
 
-        $currentVersion = (string) config('cms.version', '2.0.0');
-        $zip = new ZipArchive;
-
-        if ($zip->open($zipFilePath) !== true) {
-            throw new RuntimeException("Impossible d'ouvrir l'archive ZIP spécifiée.");
-        }
-
-        // 1. Verify update.json exists
-        $manifestContent = $zip->getFromName('update.json');
-        if ($manifestContent === false) {
-            $zip->close();
-            throw new RuntimeException("Manifeste [update.json] manquant à la racine de l'archive de mise à jour.");
-        }
-
-        /** @var array<string, mixed>|null $manifest */
-        $manifest = json_decode($manifestContent, true);
-        if (! is_array($manifest) || ! isset($manifest['version']) || ($manifest['name'] ?? '') !== 'lcms-core') {
-            $zip->close();
-            throw new RuntimeException('Le fichier [update.json] est invalide ou ne cible pas [lcms-core].');
-        }
-
-        $targetVersion = (string) $manifest['version'];
-        $minCoreVersion = (string) ($manifest['min_core_version'] ?? '1.0.0');
-
-        if (version_compare($currentVersion, $minCoreVersion, '<')) {
-            $zip->close();
-            throw new RuntimeException("Version actuelle ({$currentVersion}) incompatible. Cette mise à jour requiert au minimum la version {$minCoreVersion}.");
-        }
-
-        // 2. Validate zip contents against Zip-Slip & unauthorized file modifications
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $entryName = $zip->getNameIndex($i);
-            if ($entryName === false) {
-                continue;
-            }
-
-            $normalized = str_replace('\\', '/', $entryName);
-
-            // Zip Slip protection
-            if (str_contains($normalized, '../') || str_starts_with($normalized, '/')) {
-                $zip->close();
-                throw new RuntimeException("Archive compromise : tentative de traversée de répertoire détectée ({$normalized}).");
-            }
-
-            if ($normalized === 'update.json' || str_ends_with($normalized, '/')) {
-                continue;
-            }
-
-            // Check against allowed scopes
-            $isAllowed = false;
-            foreach (self::ALLOWED_PREFIXES as $prefix) {
-                if (str_starts_with($normalized, $prefix)) {
-                    $isAllowed = true;
-                    break;
-                }
-            }
-
-            if (! $isAllowed) {
-                $zip->close();
-                throw new RuntimeException("Fichier non autorisé dans l'archive de mise à jour Core : {$normalized}. La mise à jour ne peut modifier que Core/, config/cms.php et les migrations.");
-            }
-        }
-
-        // 3. Perform pre-update backup
-        $backupPath = $this->backupService->createBackup($currentVersion);
-
-        /** @var UpdateHistory $history */
-        $history = UpdateHistory::create([
-            'from_version' => $currentVersion,
-            'to_version' => $targetVersion,
-            'status' => 'PENDING',
-            'log' => "Début de la mise à jour de {$currentVersion} vers {$targetVersion}.",
-            'backup_path' => $backupPath,
-            'user_id' => $user?->id,
-            'created_at' => now(),
-        ]);
-
-        // 4. Sandbox extraction & overwrite
-        $sandboxDir = storage_path('app/cms-updates-temp/'.uniqid('update_', true));
-        mkdir($sandboxDir, 0755, true);
+        $maintenance = $this->app->maintenanceMode();
+        $enabledMaintenance = false;
 
         try {
-            $zip->extractTo($sandboxDir);
-            $zip->close();
+            // 2. Prepare (still nothing modified).
+            if (! $maintenance->active()) {
+                $maintenance->activate([
+                    'except' => [],
+                    'redirect' => null,
+                    'retry' => 60,
+                    'refresh' => null,
+                    'secret' => null,
+                    'status' => 503,
+                    'template' => null,
+                ]);
+                $enabledMaintenance = true;
+            }
 
-            // Copy sandboxed files to actual destination
-            $this->copyDirectoryContents($sandboxDir, $this->targetBasePath);
+            try {
+                [$dbSnapshot, $dbNote] = $this->snapshotDatabase($currentVersion);
+                $backupPath = $this->backupService->createBackup($currentVersion, $package->paths());
+                $batchBefore = $this->currentMigrationBatch();
+            } catch (Throwable $e) {
+                $this->audit('core.update.aborted', null, ['version' => $currentVersion], [
+                    'version' => $package->version,
+                    'reason' => $e->getMessage(),
+                ], $user);
 
-            // Run migrations
-            Artisan::call('migrate', ['--force' => true]);
-            $migrationLog = Artisan::output();
+                throw $e;
+            }
 
-            // Clear cache
-            Artisan::call('optimize:clear');
-            $cacheLog = Artisan::output();
+            /** @var UpdateHistory $history */
+            $history = UpdateHistory::create([
+                'from_version' => $currentVersion,
+                'to_version' => $package->version,
+                'status' => self::STATUS_PENDING,
+                'log' => "Début de la mise à jour de {$currentVersion} vers {$package->version} (clé {$package->signingKeyFingerprint}).\n{$dbNote}",
+                'backup_path' => $backupPath,
+                'user_id' => $user?->id,
+                'created_at' => now(),
+            ]);
 
-            // Clean sandbox
-            File::deleteDirectory($sandboxDir);
+            // 3. Apply.
+            try {
+                $this->copyPackageFiles($package);
+                $migrationLog = $this->runArtisan('migrate', ['--force' => true] + $this->migrationPathOptions());
+                $cacheLog = $this->runArtisan('optimize:clear');
+            } catch (Throwable $e) {
+                $this->rollback($e, $history, $package, $backupPath, $dbSnapshot, $batchBefore, $currentVersion, $user);
+            }
 
-            $history->status = 'SUCCESS';
-            $history->log = "Mise à jour appliquée avec succès.\nMigrations:\n{$migrationLog}\nOptimisations:\n{$cacheLog}";
+            $history->status = self::STATUS_SUCCESS;
+            $history->log .= "\nMise à jour appliquée avec succès.\nMigrations:\n{$migrationLog}\nOptimisations:\n{$cacheLog}";
             $history->save();
 
-            $this->auditLogger->log(
-                action: 'core.update.success',
-                resourceType: 'CoreUpdate',
-                resourceId: (string) $history->id,
-                oldValues: ['version' => $currentVersion],
-                newValues: ['version' => $targetVersion],
-                user: $user
-            );
+            $this->audit('core.update.success', (string) $history->id, ['version' => $currentVersion], [
+                'version' => $package->version,
+                'signing_key' => $package->signingKeyFingerprint,
+            ], $user);
 
             return [
                 'success' => true,
                 'from_version' => $currentVersion,
-                'to_version' => $targetVersion,
+                'to_version' => $package->version,
                 'backup_path' => $backupPath,
             ];
-        } catch (Throwable $e) {
-            // Automatic Rollback
-            $this->backupService->rollback($backupPath);
+        } finally {
+            $this->files->deleteDirectory($package->sandboxDir);
 
-            if (is_dir($sandboxDir)) {
-                File::deleteDirectory($sandboxDir);
+            if ($enabledMaintenance) {
+                $maintenance->deactivate();
             }
-
-            $history->status = 'ROLLED_BACK';
-            $history->log = "Échec : {$e->getMessage()}\nRestauration automatique effectuée depuis {$backupPath}.\nTrace:\n{$e->getTraceAsString()}";
-            $history->save();
-
-            $this->auditLogger->log(
-                action: 'core.update.failed_rolled_back',
-                resourceType: 'CoreUpdate',
-                resourceId: (string) $history->id,
-                user: $user
-            );
-
-            throw new RuntimeException("Échec de la mise à jour : {$e->getMessage()}. Les fichiers précédents ont été restaurés.", 0, $e);
         }
     }
 
     /**
-     * Copy directory contents excluding update.json.
+     * @return array{0: ?DatabaseSnapshot, 1: string}
      */
-    private function copyDirectoryContents(string $sourceDir, string $destinationDir): void
+    private function snapshotDatabase(string $currentVersion): array
     {
-        $items = scandir($sourceDir);
-        if ($items === false) {
-            return;
+        $policy = (string) $this->config->get('cms.updates.database_backup', 'required');
+
+        try {
+            $snapshot = $this->databaseBackup->snapshot(
+                $this->backupService->getBackupDir(),
+                'backup-db-'.(preg_replace('/[^0-9A-Za-z.+-]/', '_', $currentVersion) ?? 'unknown').'-'.date('Ymd_His')
+            );
+
+            return [$snapshot, "Instantané de la base ({$snapshot->driver}) : {$snapshot->path}"];
+        } catch (DatabaseBackupException $e) {
+            if ($policy !== 'best_effort') {
+                throw new RuntimeException("Mise à jour annulée avant toute modification : {$e->getMessage()} Configurez la sauvegarde de la base ou CMS_UPDATE_DATABASE_BACKUP=best_effort.", 0, $e);
+            }
+
+            $this->logger->warning('Core update without database snapshot (best_effort policy).', ['reason' => $e->getMessage()]);
+
+            return [null, "Aucun instantané de base ({$e->getMessage()}) : politique best_effort, seul le rollback des migrations est disponible."];
+        }
+    }
+
+    /**
+     * Restore the previous state, record the outcome and re-throw.
+     */
+    private function rollback(
+        Throwable $cause,
+        UpdateHistory $history,
+        UpdatePackage $package,
+        string $backupPath,
+        ?DatabaseSnapshot $dbSnapshot,
+        ?int $batchBefore,
+        string $currentVersion,
+        ?User $user
+    ): never {
+        $steps = [];
+        $failures = [];
+
+        // Database first: migration rollback needs the update's migration files still in place.
+        try {
+            if ($dbSnapshot !== null) {
+                $this->databaseBackup->restore($dbSnapshot);
+                $steps[] = "Base restaurée depuis l'instantané {$dbSnapshot->path}.";
+            } else {
+                $steps[] = $this->rollbackMigrations($batchBefore);
+            }
+        } catch (Throwable $e) {
+            $failures[] = "base de données : {$e->getMessage()}";
         }
 
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..' || $item === 'update.json') {
-                continue;
-            }
+        try {
+            $this->backupService->rollback($backupPath);
+            $steps[] = "Fichiers restaurés depuis {$backupPath} (fichiers ajoutés supprimés).";
+        } catch (Throwable $e) {
+            $failures[] = "fichiers : {$e->getMessage()}";
+        }
 
-            $srcPath = $sourceDir.DIRECTORY_SEPARATOR.$item;
-            $dstPath = $destinationDir.DIRECTORY_SEPARATOR.$item;
+        $failed = $failures !== [];
+        $history->status = $failed ? self::STATUS_ROLLBACK_FAILED : self::STATUS_ROLLED_BACK;
+        $history->log .= "\nÉchec : {$cause->getMessage()}\n".implode("\n", $steps)
+            .($failed ? "\nRESTAURATION INCOMPLÈTE — intervention manuelle requise : ".implode(' ; ', $failures) : '')
+            ."\nTrace:\n{$cause->getTraceAsString()}";
+        $history->save();
 
-            if (is_dir($srcPath)) {
-                if (! is_dir($dstPath)) {
-                    mkdir($dstPath, 0755, true);
-                }
-                $this->copyDirectoryContents($srcPath, $dstPath);
-            } else {
-                copy($srcPath, $dstPath);
+        $this->audit($failed ? 'core.update.rollback_failed' : 'core.update.failed_rolled_back', (string) $history->id, ['version' => $currentVersion], [
+            'version' => $package->version,
+            'error' => $cause->getMessage(),
+            'rollback_failures' => $failures,
+        ], $user);
+
+        $context = ['history_id' => $history->id, 'error' => $cause->getMessage(), 'rollback_failures' => $failures];
+        $failed
+            ? $this->logger->critical('Core update failed and rollback is incomplete.', $context)
+            : $this->logger->error('Core update failed and was rolled back.', $context);
+
+        throw new RuntimeException(
+            $failed
+                ? "Échec de la mise à jour : {$cause->getMessage()}. ATTENTION : la restauration est incomplète (".implode(' ; ', $failures).'). Consultez l\'historique des mises à jour.'
+                : "Échec de la mise à jour : {$cause->getMessage()}. L'état précédent (fichiers et base de données) a été restauré.",
+            0,
+            $cause
+        );
+    }
+
+    private function rollbackMigrations(?int $batchBefore): string
+    {
+        $batchAfter = $this->currentMigrationBatch();
+        if ($batchBefore === null || $batchAfter === null || $batchAfter <= $batchBefore) {
+            return 'Aucun lot de migrations à annuler.';
+        }
+
+        for ($batch = $batchAfter; $batch > $batchBefore; $batch--) {
+            $this->runArtisan('migrate:rollback', ['--force' => true, '--batch' => $batch] + $this->migrationPathOptions());
+        }
+
+        return 'Migrations de la mise à jour annulées (lots '.($batchBefore + 1)." à {$batchAfter}).";
+    }
+
+    private function currentMigrationBatch(): ?int
+    {
+        $table = $this->config->get('database.migrations');
+        $table = is_array($table) ? (string) ($table['table'] ?? 'migrations') : (string) ($table ?? 'migrations');
+
+        if (! $this->db->connection()->getSchemaBuilder()->hasTable($table)) {
+            return null;
+        }
+
+        return (int) $this->db->connection()->table($table)->max('batch');
+    }
+
+    private function copyPackageFiles(UpdatePackage $package): void
+    {
+        foreach ($package->paths() as $path) {
+            $source = $package->sandboxDir.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $path);
+            $destination = rtrim($this->targetBasePath, '/\\').DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $path);
+
+            $this->files->ensureDirectoryExists(dirname($destination), 0755);
+
+            if (! copy($source, $destination)) {
+                throw new RuntimeException("Copie impossible vers {$path}.");
             }
+        }
+    }
+
+    /**
+     * Migrations of the target tree; the default paths apply when updating the live application.
+     *
+     * @return array<string, mixed>
+     */
+    private function migrationPathOptions(): array
+    {
+        if (realpath($this->targetBasePath) === realpath(base_path())) {
+            return [];
+        }
+
+        return [
+            '--path' => [rtrim($this->targetBasePath, '/\\').DIRECTORY_SEPARATOR.'database'.DIRECTORY_SEPARATOR.'migrations'],
+            '--realpath' => true,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    private function runArtisan(string $command, array $parameters = []): string
+    {
+        $exitCode = $this->artisan->call($command, $parameters);
+        $output = $this->artisan->output();
+
+        if ($exitCode !== 0) {
+            throw new RuntimeException("La commande [{$command}] a échoué (code {$exitCode}) : ".trim($output));
+        }
+
+        return $output;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $oldValues
+     * @param  array<string, mixed>|null  $newValues
+     */
+    private function audit(string $action, ?string $resourceId, ?array $oldValues, ?array $newValues, ?User $user): void
+    {
+        try {
+            $this->auditLogger->log(
+                action: $action,
+                resourceType: 'CoreUpdate',
+                resourceId: $resourceId,
+                oldValues: $oldValues,
+                newValues: $newValues,
+                user: $user
+            );
+        } catch (Throwable $e) {
+            // Auditing must never mask the update outcome, but its failure is reported.
+            $this->logger->error('Unable to write Core update audit entry.', ['action' => $action, 'error' => $e->getMessage()]);
         }
     }
 }

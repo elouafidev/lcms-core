@@ -75,6 +75,28 @@
                         <span class="fw-bold text-dark fs-7"><code>{{ $checks['memory_limit'] }}</code></span>
                     </div>
                 </div>
+
+                <div class="col-md-6">
+                    <div class="p-3 border rounded bg-light text-center">
+                        <small class="text-muted d-block mb-1">{{ __('Clé publique de signature (CMS_UPDATE_PUBLIC_KEYS)') }}</small>
+                        @if($checks['signing_keys'])
+                            <span class="badge bg-success-subtle text-success fs-7"><i class="bi bi-check-circle me-1"></i> {{ __('Configurée') }}</span>
+                        @else
+                            <span class="badge bg-danger-subtle text-danger fs-7"><i class="bi bi-x-circle me-1"></i> {{ __('Absente — mises à jour désactivées') }}</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="p-3 border rounded bg-light text-center">
+                        <small class="text-muted d-block mb-1">{{ __('Sauvegarde de la base de données') }} (<code>{{ $checks['database_backup_policy'] }}</code>)</small>
+                        @if($checks['database_backup_issue'] === null)
+                            <span class="badge bg-success-subtle text-success fs-7"><i class="bi bi-check-circle me-1"></i> {{ __('Prise en charge') }}</span>
+                        @else
+                            <span class="badge bg-warning-subtle text-warning fs-7"><i class="bi bi-exclamation-triangle me-1"></i> {{ $checks['database_backup_issue'] }}</span>
+                        @endif
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -89,9 +111,18 @@
         <div class="card-body p-4">
             <div class="alert alert-light border small text-muted mb-4">
                 <i class="bi bi-info-circle text-primary me-2"></i>
-                <strong>{{ __('Garantie d\'intégrité & Restauration automatique :') }}</strong>
-                {{ __('Avant toute application de mise à jour, une sauvegarde complète du noyau et de la base de données est automatiquement générée. Si une erreur survient lors de la migration ou du déploiement, le système restaure instantanément l\'état initial.') }}
+                <strong>{{ __('Authenticité, intégrité & restauration automatique :') }}</strong>
+                {{ __('Seuls les paquets signés par une clé de confiance et de version supérieure à la version installée sont acceptés. Avant application, le site passe en maintenance, la base de données et les fichiers concernés sont sauvegardés ; en cas d\'erreur, la base et les fichiers sont restaurés et les fichiers ajoutés supprimés.') }}
             </div>
+
+            @unless($checks['signing_keys'])
+                <div class="alert alert-warning small mb-4">
+                    <i class="bi bi-shield-lock me-2"></i>
+                    {{ __('Aucune clé publique de confiance n\'est configurée : toute mise à jour sera refusée. Générez une paire de clés avec') }}
+                    <code>php artisan cms:update:keygen --output=/chemin/hors-site/lcms-update.key</code>
+                    {{ __('puis ajoutez la clé publique dans') }} <code>CMS_UPDATE_PUBLIC_KEYS</code>.
+                </div>
+            @endunless
 
             <form method="POST" action="{{ route('admin.settings.update.upload') }}" enctype="multipart/form-data" onsubmit="return confirm('Êtes-vous certain de vouloir lancer la mise à jour de LCMS Core ? Le CMS passera brièvement en maintenance le temps du déploiement.');">
                 @csrf
@@ -99,7 +130,7 @@
                     <div class="col-md-8">
                         <input type="file" name="update_zip" class="form-control form-control-lg @error('update_zip') is-invalid @enderror" accept=".zip" required>
                         <div class="form-text small text-muted">
-                            {{ __('Sélectionnez l\'archive officielle LCMS Core contenant le manifeste update.json (Max 50 Mo).') }}
+                            {{ __('Sélectionnez le paquet signé LCMS Core (update.json + update.sig, construit avec cms:update:package, max 50 Mo).') }}
                         </div>
                         @error('update_zip')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -155,6 +186,10 @@
                                     @elseif($item->status === 'ROLLED_BACK')
                                         <span class="badge bg-warning-subtle text-warning border border-warning-subtle fs-8">
                                             <i class="bi bi-arrow-counterclockwise me-1"></i> Restaurée
+                                        </span>
+                                    @elseif($item->status === 'ROLLBACK_FAILED')
+                                        <span class="badge bg-danger text-white fs-8">
+                                            <i class="bi bi-exclamation-octagon me-1"></i> Restauration incomplète
                                         </span>
                                     @elseif($item->status === 'FAILED')
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle fs-8">

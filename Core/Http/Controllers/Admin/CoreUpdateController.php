@@ -7,7 +7,9 @@ namespace Core\Http\Controllers\Admin;
 use Core\Http\Controllers\Controller;
 use Core\Models\User;
 use Core\Updater\CoreZipUpdater;
+use Core\Updater\Exceptions\InvalidUpdatePackageException;
 use Core\Updater\Models\UpdateHistory;
+use Core\Updater\Services\DatabaseBackupService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +22,7 @@ class CoreUpdateController extends Controller
     /**
      * Display current platform version, readiness checks, and update history.
      */
-    public function index(): View
+    public function index(CoreZipUpdater $updater, DatabaseBackupService $databaseBackup): View
     {
         $currentVersion = (string) config('cms.version', '2.0.0');
         $history = UpdateHistory::with('user')->orderBy('id', 'desc')->get();
@@ -31,6 +33,9 @@ class CoreUpdateController extends Controller
             'max_upload_size' => ini_get('upload_max_filesize') ?: '2M',
             'post_max_size' => ini_get('post_max_size') ?: '8M',
             'memory_limit' => ini_get('memory_limit') ?: '128M',
+            'signing_keys' => $updater->hasTrustedKeys(),
+            'database_backup_policy' => (string) config('cms.updates.database_backup', 'required'),
+            'database_backup_issue' => $databaseBackup->unsupportedReason(),
         ];
 
         return view('core::admin.settings.update', [
@@ -66,7 +71,12 @@ class CoreUpdateController extends Controller
             $result = $updater->updateFromZip($tempPath, $user);
 
             return back()->with('success', "Mise à jour réussie ! LCMS Core a été mis à niveau de la version {$result['from_version']} vers la version {$result['to_version']}.");
+        } catch (InvalidUpdatePackageException $e) {
+            // Rejected before any change; already written to the audit log by the updater.
+            return back()->with('error', $e->getMessage());
         } catch (Throwable $e) {
+            report($e);
+
             return back()->with('error', $e->getMessage());
         }
     }
