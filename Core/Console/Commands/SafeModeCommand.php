@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Core\Console\Commands;
 
 use Core\Console\Commands\Concerns\AuditsCliActions;
-use Core\Recovery\SafeModeManager;
+use Core\Plugin\Recovery\SafeModeManager;
 use Illuminate\Console\Command;
 
 class SafeModeCommand extends Command

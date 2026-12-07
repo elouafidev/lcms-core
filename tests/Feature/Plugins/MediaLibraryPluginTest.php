@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Plugins;
 
 use Core\Admin\NavigationRegistry;
+use Core\Auth\Models\User;
 use Core\Contracts\MediaStorageInterface;
-use Core\Lifecycle\PluginState;
-use Core\Models\User;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
+use Core\Plugin\PluginState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;

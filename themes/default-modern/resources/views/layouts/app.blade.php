@@ -8,7 +8,7 @@
     <!-- Point d'ancrage Hook Core : injection de balises par lcmscore.seo -->
     {!! \Core\Hooks\Facades\Hook::filter('cms.head', '') !!}
 
-    <link rel="stylesheet" href="{{ \Core\Themes\ThemeAssetManager::url('default-modern', 'css/theme.css') }}">
+    <link rel="stylesheet" href="{{ \Core\Theme\Assets\ThemeAssetManager::url('default-modern', 'css/theme.css') }}">
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,12 +21,12 @@
     <header class="cms-header">
         <div class="cms-container cms-header-inner">
             <a href="/" class="cms-brand">
-                <img src="{{ \Core\Themes\ThemeAssetManager::url('default-modern', 'imgs/icon-dark.png') }}" alt="LCMS Core Logo" class="cms-logo-img">
+                <img src="{{ \Core\Theme\Assets\ThemeAssetManager::url('default-modern', 'imgs/icon-dark.png') }}" alt="LCMS Core Logo" class="cms-logo-img">
                 <span class="cms-brand-name">LCMS <span class="text-blue-500">Core</span></span>
             </a>
 
             <nav class="cms-navbar" aria-label="Navigation principale">
-                {!! \App\Core\Hooks\Facades\Hook::filter('cms.menu', '', 'main-nav') !!}
+                {!! \Core\Hooks\Facades\Hook::filter('cms.menu', '', 'main-nav') !!}
             </nav>
 
             <div class="cms-auth-actions">

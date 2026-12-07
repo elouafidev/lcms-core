@@ -55,7 +55,7 @@ return [
         'registration_enabled' => (bool) env('CMS_REGISTRATION_ENABLED', false),
     ],
 
-    'version' => env('CMS_VERSION', '2.0.0'),
+    'version' => env('CMS_VERSION', '2.1.0'),
 
     'table_prefix' => env('CMS_TABLE_PREFIX', 'cms_'),
 

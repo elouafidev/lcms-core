@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Plugins;
 
 use Composer\Autoload\ClassLoader;
-use Core\Models\User;
-use Core\Permissions\Services\PluginPermissionSynchronizer;
-use Core\PluginDiscovery\Autoload\PluginClassLoader;
-use Core\PluginDiscovery\ManifestValidator;
-use Core\PluginDiscovery\PluginDiscovery;
-use Core\PluginManager\PluginManager;
+use Core\Auth\Models\User;
+use Core\Plugin\Autoload\PluginClassLoader;
+use Core\Plugin\Discovery\ManifestValidator;
+use Core\Plugin\Discovery\PluginDiscovery;
+use Core\Plugin\Permissions\PluginPermissionSynchronizer;
+use Core\Plugin\PluginManager;
 use Core\RBAC\Models\Permission;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

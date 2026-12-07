@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace Core\Updater;
 
-use Core\Models\User;
-use Core\Security\Audit\AuditLogger;
+use Core\Audit\AuditLogger;
+use Core\Auth\Models\User;
+use Core\Updater\Backup\BackupService;
+use Core\Updater\Backup\DatabaseBackupService;
+use Core\Updater\Backup\DatabaseSnapshot;
 use Core\Updater\Exceptions\DatabaseBackupException;
 use Core\Updater\Exceptions\InvalidUpdatePackageException;
 use Core\Updater\Models\UpdateHistory;
-use Core\Updater\Services\BackupService;
-use Core\Updater\Services\DatabaseBackupService;
-use Core\Updater\Services\DatabaseSnapshot;
+use Core\Updater\Package\UpdatePackage;
+use Core\Updater\Package\UpdatePackageVerifier;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Foundation\Application;
@@ -88,7 +90,7 @@ class CoreZipUpdater
      */
     public function updateFromZip(string $zipFilePath, ?User $user = null): array
     {
-        $currentVersion = (string) $this->config->get('cms.version', '2.0.0');
+        $currentVersion = (string) $this->config->get('cms.version', '2.1.0');
 
         // 1. Verify (nothing is modified on failure).
         try {

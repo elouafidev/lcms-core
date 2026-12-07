@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Seo\Subscribers;
 
 use Core\Contracts\HookSubscriberInterface;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginRegistry;
 use Plugins\Seo\Services\SeoMetaManager;
 
 class SeoHookSubscriber implements HookSubscriberInterface

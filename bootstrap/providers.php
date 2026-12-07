@@ -2,8 +2,5 @@
 
 declare(strict_types=1);
 
-use Core\Providers\AppServiceProvider;
-
-return [
-    AppServiceProvider::class,
-];
+// Core services, including the RBAC gate, are registered by Core\CoreServiceProvider (bootstrap/app.php).
+return [];

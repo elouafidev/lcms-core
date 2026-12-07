@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use Core\Lifecycle\PluginMigrationManager;
-use Core\PluginDiscovery\Autoload\PluginClassLoader;
-use Core\PluginDiscovery\ManifestValidator;
-use Core\PluginDiscovery\PluginDiscovery;
-use Core\PluginManager\Exceptions\UnsatisfiedPluginRequirementsException;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\Autoload\PluginClassLoader;
+use Core\Plugin\Database\PluginMigrationManager;
+use Core\Plugin\Discovery\ManifestValidator;
+use Core\Plugin\Discovery\PluginDiscovery;
+use Core\Plugin\Exceptions\UnsatisfiedPluginRequirementsException;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Core\Http\Controllers\Admin;
 
+use Core\Auth\Models\User;
 use Core\Http\Controllers\Controller;
-use Core\Models\User;
+use Core\Updater\Backup\DatabaseBackupService;
 use Core\Updater\CoreZipUpdater;
 use Core\Updater\Exceptions\InvalidUpdatePackageException;
 use Core\Updater\Models\UpdateHistory;
-use Core\Updater\Services\DatabaseBackupService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ class CoreUpdateController extends Controller
      */
     public function index(CoreZipUpdater $updater, DatabaseBackupService $databaseBackup): View
     {
-        $currentVersion = (string) config('cms.version', '2.0.0');
+        $currentVersion = (string) config('cms.version', '2.1.0');
         $history = UpdateHistory::with('user')->orderBy('id', 'desc')->get();
 
         $checks = [

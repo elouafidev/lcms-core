@@ -67,7 +67,7 @@ themes/mon-theme/
     {{-- Obligatoire : SEO, RSS, hreflang et le CSS personnalisé de l'administration passent par ici --}}
     {!! \Core\Hooks\Facades\Hook::filter('cms.head', '') !!}
 
-    <link rel="stylesheet" href="{{ \Core\Themes\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}">
+    <link rel="stylesheet" href="{{ \Core\Theme\Assets\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}">
 </head>
 <body>
     <header>
@@ -92,7 +92,7 @@ themes/mon-theme/
 
 Appelez toujours les filtres `cms.head` et `cms.footer` : sans eux, les balises SEO, les liens RSS, les balises `hreflang` et le code ajouté dans *Personnaliser apparence* ne s'afficheront pas.
 
-> Les directives des extensions (`@menu`, `@searchBar`, `@renderBlock`…) n'existent que si l'extension est active. Si votre thème doit fonctionner sans elle, entourez l'appel d'une vérification, par exemple `@if (app(\Core\PluginRegistry\PluginRegistry::class)->isActive('lcmscore.menus'))`.
+> Les directives des extensions (`@menu`, `@searchBar`, `@renderBlock`…) n'existent que si l'extension est active. Si votre thème doit fonctionner sans elle, entourez l'appel d'une vérification, par exemple `@if (app(\Core\Plugin\PluginRegistry::class)->isActive('lcmscore.menus'))`.
 
 ## 4. Remplacer la vue d'une extension
 
@@ -158,7 +158,7 @@ N'utilisez jamais `{!! $contenu !!}` sur du contenu saisi. Les seules exceptions
 - Placez-les dans `resources/assets/` (ou `assets/`).
 - Ils sont copiés dans `public/vendor/themes/<id>/` quand le thème est activé, ou avec `php artisan cms:theme:publish-assets mon-theme --force`.
 - Pendant le développement, `--symlink` crée un lien au lieu d'une copie : vos modifications sont visibles immédiatement.
-- Dans les vues : `{{ \Core\Themes\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}`.
+- Dans les vues : `{{ \Core\Theme\Assets\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}`.
 
 Les fichiers d'un thème sont du CSS et du JavaScript simples : aucune compilation n'est nécessaire. Si vous utilisez un outil de build (Sass, Tailwind…), compilez vers `resources/assets/` et publiez le résultat.
 
@@ -182,7 +182,7 @@ Le thème enfant ne contient que les vues qu'il modifie. Pour toutes les autres,
 Les `settings` de `theme.json` sont copiés en base quand le thème est activé. Dans une vue :
 
 ```blade
-@php($settings = app(\Core\Themes\ThemeManager::class)->getSettings('mon-theme'))
+@php($settings = app(\Core\Theme\ThemeManager::class)->getSettings('mon-theme'))
 <body style="--primary: {{ $settings['primary_color'] ?? '#2563eb' }}">
 ```
 

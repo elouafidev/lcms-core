@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Security;
 
 use Core\Contracts\ContentSanitizerInterface;
-use Core\PluginManager\PluginManager;
+use Core\Plugin\PluginManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;

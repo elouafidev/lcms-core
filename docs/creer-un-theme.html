@@ -125,7 +125,7 @@
     {{-- Obligatoire : SEO, RSS, hreflang et le CSS personnalisé de l'administration passent par ici --}}
     {!! \Core\Hooks\Facades\Hook::filter('cms.head', '') !!}
 
-    &lt;link rel=&quot;stylesheet&quot; href=&quot;{{ \Core\Themes\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;{{ \Core\Theme\Assets\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}&quot;&gt;
 &lt;/head&gt;
 &lt;body&gt;
     &lt;header&gt;
@@ -149,7 +149,7 @@
 </code></pre>
 <p>Appelez toujours les filtres <code>cms.head</code> et <code>cms.footer</code> : sans eux, les balises SEO, les liens RSS, les balises <code>hreflang</code> et le code ajouté dans <em>Personnaliser apparence</em> ne s'afficheront pas.</p>
 <blockquote>
-<p>Les directives des extensions (<code>@menu</code>, <code>@searchBar</code>, <code>@renderBlock</code>…) n'existent que si l'extension est active. Si votre thème doit fonctionner sans elle, entourez l'appel d'une vérification, par exemple <code>@if (app(\Core\PluginRegistry\PluginRegistry::class)-&gt;isActive('lcmscore.menus'))</code>.</p>
+<p>Les directives des extensions (<code>@menu</code>, <code>@searchBar</code>, <code>@renderBlock</code>…) n'existent que si l'extension est active. Si votre thème doit fonctionner sans elle, entourez l'appel d'une vérification, par exemple <code>@if (app(\Core\Plugin\PluginRegistry::class)-&gt;isActive('lcmscore.menus'))</code>.</p>
 </blockquote>
 <h2 id="4-remplacer-la-vue-dune-extension"><a class="anchor" href="#4-remplacer-la-vue-dune-extension" aria-hidden="true">#</a>4. Remplacer la vue d'une extension</h2>
 <p>Quand une extension affiche <code>view('blog::public.index')</code>, Laravel cherche d'abord dans votre thème :</p>
@@ -261,7 +261,7 @@ Plugins/lcmscore.blog/resources/views/public/index.blade.php           ← sinon
 <li>Placez-les dans <code>resources/assets/</code> (ou <code>assets/</code>).</li>
 <li>Ils sont copiés dans <code>public/vendor/themes/&lt;id&gt;/</code> quand le thème est activé, ou avec <code>php artisan cms:theme:publish-assets mon-theme --force</code>.</li>
 <li>Pendant le développement, <code>--symlink</code> crée un lien au lieu d'une copie : vos modifications sont visibles immédiatement.</li>
-<li>Dans les vues : <code>{{ \Core\Themes\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}</code>.</li>
+<li>Dans les vues : <code>{{ \Core\Theme\Assets\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}</code>.</li>
 </ul>
 <p>Les fichiers d'un thème sont du CSS et du JavaScript simples : aucune compilation n'est nécessaire. Si vous utilisez un outil de build (Sass, Tailwind…), compilez vers <code>resources/assets/</code> et publiez le résultat.</p>
 <h2 id="7-thème-enfant"><a class="anchor" href="#7-thème-enfant" aria-hidden="true">#</a>7. Thème enfant</h2>
@@ -276,7 +276,7 @@ Plugins/lcmscore.blog/resources/views/public/index.blade.php           ← sinon
 <p>Le thème enfant ne contient que les vues qu'il modifie. Pour toutes les autres, c'est le parent qui est utilisé. Les assets ne sont pas hérités : référencez ceux du parent avec <code>ThemeAssetManager::url('lumina-lifestyle', …)</code>.</p>
 <h2 id="8-les-réglages-du-thème"><a class="anchor" href="#8-les-réglages-du-thème" aria-hidden="true">#</a>8. Les réglages du thème</h2>
 <p>Les <code>settings</code> de <code>theme.json</code> sont copiés en base quand le thème est activé. Dans une vue :</p>
-<pre><code class="language-blade">@php($settings = app(\Core\Themes\ThemeManager::class)-&gt;getSettings('mon-theme'))
+<pre><code class="language-blade">@php($settings = app(\Core\Theme\ThemeManager::class)-&gt;getSettings('mon-theme'))
 &lt;body style=&quot;--primary: {{ $settings['primary_color'] ?? '#2563eb' }}&quot;&gt;
 </code></pre>
 <p>Pour des réglages modifiables par l'administrateur sans code, utilisez <em>Apparence → Personnaliser apparence</em> (CSS, JavaScript et balises <code>&lt;head&gt;</code> personnalisés).</p>

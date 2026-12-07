@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Plugins;
 
 use Core\Http\RateLimiting\CmsRateLimiters;
-use Core\PluginManager\PluginManager;
+use Core\Plugin\PluginManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;

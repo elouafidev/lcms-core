@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Security;
 
-use Core\Recovery\SafeModeManager;
-use Core\Security\Audit\Models\AuditLog;
+use Core\Audit\Models\AuditLog;
+use Core\Plugin\Recovery\SafeModeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

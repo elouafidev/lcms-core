@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Core\Models\User;
+use Core\Auth\Models\User;
 
 return [
 

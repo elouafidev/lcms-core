@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Core;
 
 use Core\Admin\NavigationRegistry;
-use Core\Assets\PluginAssetManager;
+use Core\Audit\AuditLogger;
+use Core\Auth\TwoFactor\RecoveryCodeService;
+use Core\Auth\TwoFactor\TotpService;
 use Core\Console\Commands\DisableTwoFactorCommand;
 use Core\Console\Commands\EnableTwoFactorCommand;
 use Core\Console\Commands\PluginDisableCommand;
@@ -17,34 +19,34 @@ use Core\Console\Commands\SafeModeCommand;
 use Core\Console\Commands\ThemeActivateCommand;
 use Core\Console\Commands\ThemeListCommand;
 use Core\Console\Commands\ThemePublishAssetsCommand;
+use Core\Content\HtmlContentSanitizer;
 use Core\Contracts\ContentSanitizerInterface;
-use Core\DependencyResolver\DependencyResolver;
 use Core\Hooks\HookManager;
-use Core\Lifecycle\PluginMigrationManager;
-use Core\Lifecycle\PluginSeederManager;
-use Core\Permissions\PermissionRegistry;
-use Core\Permissions\Services\PluginPermissionSynchronizer;
-use Core\PluginDiscovery\Autoload\PluginClassLoader;
-use Core\PluginDiscovery\ManifestValidator;
-use Core\PluginDiscovery\PluginDiscovery;
-use Core\PluginDiscovery\PluginZipInstaller;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\PluginRegistry;
-use Core\RBAC\Services\RbacManager;
-use Core\Recovery\PluginQuarantineHandler;
-use Core\Recovery\SafeModeManager;
-use Core\Security\Audit\AuditLogger;
-use Core\Security\Content\HtmlContentSanitizer;
-use Core\Security\Services\RecoveryCodeService;
-use Core\Security\Services\TotpService;
-use Core\Settings\Services\MailTesterService;
+use Core\Plugin\Assets\PluginAssetManager;
+use Core\Plugin\Autoload\PluginClassLoader;
+use Core\Plugin\Database\PluginMigrationManager;
+use Core\Plugin\Database\PluginSeederManager;
+use Core\Plugin\Dependencies\DependencyResolver;
+use Core\Plugin\Discovery\ManifestValidator;
+use Core\Plugin\Discovery\PluginDiscovery;
+use Core\Plugin\Installer\PluginZipInstaller;
+use Core\Plugin\Permissions\PermissionRegistry;
+use Core\Plugin\Permissions\PluginPermissionSynchronizer;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
+use Core\Plugin\Recovery\PluginQuarantineHandler;
+use Core\Plugin\Recovery\SafeModeManager;
+use Core\RBAC\PermissionGate;
+use Core\RBAC\RbacManager;
 use Core\Settings\SettingManager;
-use Core\Themes\ThemeAssetManager;
-use Core\Themes\ThemeDiscovery;
-use Core\Themes\ThemeManager;
-use Core\Themes\ThemeZipInstaller;
+use Core\Support\Compat\LegacyClassAliases;
+use Core\System\MailTesterService;
+use Core\Theme\Assets\ThemeAssetManager;
+use Core\Theme\Discovery\ThemeDiscovery;
+use Core\Theme\Installer\ThemeZipInstaller;
+use Core\Theme\ThemeManager;
+use Core\Updater\Backup\BackupService;
 use Core\Updater\CoreZipUpdater;
-use Core\Updater\Services\BackupService;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
@@ -60,28 +62,7 @@ class CoreServiceProvider extends ServiceProvider
             'cms'
         );
 
-        /** @var array<class-string, string> $legacyAliases */
-        $legacyAliases = [
-            Models\User::class => 'App\Models\User',
-            Http\Controllers\Controller::class => 'App\Http\Controllers\Controller',
-            Hooks\Facades\Hook::class => 'App\Core\Hooks\Facades\Hook',
-            HookManager::class => 'App\Core\Hooks\HookManager',
-            PluginRegistry::class => 'App\Core\PluginRegistry\PluginRegistry',
-            ThemeAssetManager::class => 'App\Core\Themes\ThemeAssetManager',
-            SafeModeManager::class => 'App\Core\Recovery\SafeModeManager',
-            NavigationRegistry::class => 'App\Core\Admin\NavigationRegistry',
-            Http\Controllers\Auth\LoginController::class => 'App\Http\Controllers\Auth\LoginController',
-            Http\Controllers\Auth\RegisterController::class => 'App\Http\Controllers\Auth\RegisterController',
-            Http\Controllers\Auth\ForgotPasswordController::class => 'App\Http\Controllers\Auth\ForgotPasswordController',
-            Http\Controllers\Auth\ResetPasswordController::class => 'App\Http\Controllers\Auth\ResetPasswordController',
-            Http\Controllers\Auth\ConfirmPasswordController::class => 'App\Http\Controllers\Auth\ConfirmPasswordController',
-            Http\Controllers\Auth\VerificationController::class => 'App\Http\Controllers\Auth\VerificationController',
-        ];
-        foreach ($legacyAliases as $target => $alias) {
-            if (! class_exists($alias, false)) {
-                class_alias($target, $alias);
-            }
-        }
+        LegacyClassAliases::register($this->app);
 
         $this->app->singleton(ManifestValidator::class);
         $this->app->singleton(PluginClassLoader::class);
@@ -130,6 +111,9 @@ class CoreServiceProvider extends ServiceProvider
 
         // Named limiters used by plugins via throttle:<name> (P9-T10 / ADR-0014).
         Http\RateLimiting\CmsRateLimiters::register();
+
+        // Super admin bypass and role permissions, checked before any ability (RBAC).
+        PermissionGate::register();
 
         $viewsPath = __DIR__.'/resources/views';
         if (is_dir($viewsPath)) {

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use Core\Security\Audit\Models\AuditLog;
+use Core\Audit\Models\AuditLog;
+use Core\Updater\Backup\BackupService;
 use Core\Updater\CoreZipUpdater;
 use Core\Updater\Exceptions\InvalidUpdatePackageException;
 use Core\Updater\Models\UpdateHistory;
-use Core\Updater\Services\BackupService;
-use Core\Updater\UpdatePackageSigner;
+use Core\Updater\Package\UpdatePackageSigner;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;

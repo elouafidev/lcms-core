@@ -6,13 +6,13 @@ namespace Tests\Feature;
 
 use Core\Admin\NavigationItem;
 use Core\Admin\NavigationRegistry;
-use Core\Lifecycle\PluginState;
-use Core\Models\User;
-use Core\Permissions\PermissionRegistry;
-use Core\PluginDiscovery\DTO\PluginManifest;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\Models\PluginRecord;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Auth\Models\User;
+use Core\Plugin\Discovery\PluginManifest;
+use Core\Plugin\Models\PluginRecord;
+use Core\Plugin\Permissions\PermissionRegistry;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
+use Core\Plugin\PluginState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

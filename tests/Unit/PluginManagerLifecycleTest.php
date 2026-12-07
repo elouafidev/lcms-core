@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use Core\Lifecycle\Exceptions\InvalidStateTransitionException;
-use Core\Lifecycle\PluginMigrationManager;
-use Core\Lifecycle\PluginState;
-use Core\PluginDiscovery\Autoload\PluginClassLoader;
-use Core\PluginDiscovery\ManifestValidator;
-use Core\PluginDiscovery\PluginDiscovery;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\Models\PluginRecord;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\Autoload\PluginClassLoader;
+use Core\Plugin\Database\PluginMigrationManager;
+use Core\Plugin\Discovery\ManifestValidator;
+use Core\Plugin\Discovery\PluginDiscovery;
+use Core\Plugin\Exceptions\InvalidStateTransitionException;
+use Core\Plugin\Models\PluginRecord;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
+use Core\Plugin\PluginState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;

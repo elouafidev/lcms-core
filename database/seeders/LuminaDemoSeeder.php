@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use Core\Models\User;
-use Core\Themes\ThemeManager;
+use Core\Auth\Models\User;
+use Core\Theme\ThemeManager;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;

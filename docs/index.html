@@ -99,7 +99,7 @@ php artisan cms:plugin:enable lcmscore.blog
 php artisan serve
 </code></pre>
 <p>Ouvrez ensuite <a href="http://localhost:8000/admin">http://localhost:8000/admin</a> et connectez-vous avec <code>admin@lcms.local</code> / <code>Password123!</code>. Changez ce mot de passe immédiatement.</p>
-<h2 id="ce-que-contient-la-version-20"><a class="anchor" href="#ce-que-contient-la-version-20" aria-hidden="true">#</a>Ce que contient la version 2.0</h2>
+<h2 id="ce-que-contient-la-version-21"><a class="anchor" href="#ce-que-contient-la-version-21" aria-hidden="true">#</a>Ce que contient la version 2.1</h2>
 <ul>
 <li><strong>Extensions isolées</strong> : chaque extension a son manifeste <code>plugin.json</code>, ses routes, ses vues, ses tables et ses permissions. Seules les extensions actives sont chargées.</li>
 <li><strong>Installation fiable</strong> : versions et dépendances vérifiées avant toute installation ; une installation qui échoue est entièrement annulée ; une extension défaillante est mise en quarantaine sans faire tomber le site.</li>
@@ -108,7 +108,8 @@ php artisan serve
 <li><strong>Sécurité</strong> : contenu HTML assaini contre le XSS, limitation de débit sur les formulaires, la recherche, l'API et la commande, jetons d'API uniquement dans l'en-tête <code>Authorization</code>.</li>
 <li><strong>Mises à jour du noyau signées</strong> : paquets ZIP signés (Ed25519), sauvegarde et retour arrière automatiques.</li>
 <li><strong>Récupération d'urgence</strong> : mode de secours qui désactive toutes les extensions en une commande.</li>
-<li><strong>Qualité</strong> : 626 tests automatisés, PHPStan niveau 8, intégration continue GitHub Actions.</li>
+<li><strong>Noyau organisé par module</strong> (nouveau en 2.1) : un dossier par responsabilité, comme <code>Plugin/</code>, <code>Theme/</code> ou <code>RBAC/</code>. Les anciens noms de classes restent utilisables jusqu'à la 3.0 (voir <a href="reference.html#anciens-noms-de-classes-21">Référence</a>).</li>
+<li><strong>Qualité</strong> : 632 tests automatisés, PHPStan niveau 8, intégration continue GitHub Actions.</li>
 </ul>
 <h2 id="versions-requises"><a class="anchor" href="#versions-requises" aria-hidden="true">#</a>Versions requises</h2>
 <table>

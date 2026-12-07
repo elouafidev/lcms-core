@@ -10,11 +10,11 @@
 
 <p align="center">
   <a href="https://packagist.org/packages/elouafidev/lcms-core"><img src="https://img.shields.io/packagist/v/elouafidev/lcms-core.svg?style=flat&color=2563eb&logo=packagist&logoColor=white" alt="Packagist Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
+  <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.1.0-blue.svg?style=flat" alt="Version 2.1.0"></a>
   <a href="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml"><img src="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/Tests-626%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/Tests-632%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -22,7 +22,7 @@
 
 ---
 
-## 📖 À Propos de LCMS Core v2.0.0
+## 📖 À Propos de LCMS Core v2.1.0
 
 Contrairement aux CMS monolithiques traditionnels qui intègrent nativement des modèles de données rigides en dur dans le noyau (pages, blog, boutique, formulaires ou médias imposés), **LCMS Core** met en œuvre une séparation architecturale radicale :
 
@@ -249,6 +249,19 @@ Sur chaque site, renseignez la **clé publique** affichée : `CMS_UPDATE_PUBLIC_
 
 `CMS_UPDATE_DATABASE_BACKUP` vaut `required` par défaut et refuse la mise à jour si la base ne peut pas être sauvegardée. La valeur `best_effort` ne fait qu'annuler les migrations de la mise à jour.
 
+### 🔄 Procédure de Mise à Niveau vers v2.1.0
+
+La version 2.1.0 réorganise le dossier `Core/` par module (`Plugin/`, `Theme/`, `Auth/`, `RBAC/`…) et modifie `bootstrap/` et `config/auth.php`. Elle s'installe **par Git et Composer**, pas par un paquet ZIP de mise à jour : un paquet ZIP ne supprime pas les anciens fichiers et ne touche ni à `bootstrap/`, ni à `config/`, ni à l'autoload.
+
+```bash
+git pull origin main
+composer install --no-dev --optimize-autoloader   # régénère l'autoload avec les nouveaux chemins
+php artisan optimize:clear                        # purge les caches qui contiennent d'anciens noms de classes
+php artisan optimize                              # reconstruit les caches (config, routes, vues, extensions)
+```
+
+Aucune migration n'est nécessaire. Les anciens noms des classes utilisées par les extensions (`Core\PluginRegistry\PluginRegistry`, `Core\Themes\ThemeAssetManager`, `Core\Models\User`…) restent utilisables jusqu'à la 3.0. La correspondance complète est dans [docs/reference.md](docs/reference.md#anciens-noms-de-classes-21).
+
 ### 🔄 Procédure de Mise à Niveau vers v2.0.0
 
 Si vous mettez à jour une installation existante vers la version 2.0.0 :
@@ -437,7 +450,7 @@ Le projet applique les principes de défense en profondeur documentés dans nos 
 
 ## 🧪 Assurance Qualité & Tests
 
-Le projet est couvert par une suite de **626 tests automatisés** (Unit, Feature, Architecture), sans test ignoré :
+Le projet est couvert par une suite de **632 tests automatisés** (Unit, Feature, Architecture), sans test ignoré :
 
 ```bash
 # Exécuter l'intégralité de la suite de tests

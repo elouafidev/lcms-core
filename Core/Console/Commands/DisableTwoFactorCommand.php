@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands;
 
-use Core\Models\User;
-use Core\Security\Audit\AuditLogger;
+use Core\Audit\AuditLogger;
+use Core\Auth\Models\User;
 use Illuminate\Console\Command;
 
 class DisableTwoFactorCommand extends Command

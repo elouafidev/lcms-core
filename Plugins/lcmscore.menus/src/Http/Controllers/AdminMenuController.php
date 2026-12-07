@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Menus\Http\Controllers;
 
 use Core\Http\Controllers\Controller;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

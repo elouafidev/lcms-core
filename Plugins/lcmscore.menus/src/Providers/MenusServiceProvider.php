@@ -21,7 +21,7 @@ class MenusServiceProvider extends ServiceProvider
     {
         $this->app->singleton(MenuRenderer::class, function ($app): MenuRenderer {
             return new MenuRenderer(
-                registry: $app->make(\Core\PluginRegistry\PluginRegistry::class),
+                registry: $app->make(\Core\Plugin\PluginRegistry::class),
                 hookManager: $app->bound(HookManager::class) ? $app->make(HookManager::class) : null,
                 sanitizer: $app->make(\Core\Contracts\ContentSanitizerInterface::class)
             );

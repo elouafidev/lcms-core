@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Themes;
 
-use Core\Models\User;
-use Core\Themes\ThemeAssetManager;
-use Core\Themes\ThemeDiscovery;
-use Core\Themes\ThemeManager;
+use Core\Auth\Models\User;
+use Core\Theme\Assets\ThemeAssetManager;
+use Core\Theme\Discovery\ThemeDiscovery;
+use Core\Theme\ThemeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

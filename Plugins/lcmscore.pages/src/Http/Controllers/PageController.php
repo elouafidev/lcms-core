@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Pages\Http\Controllers;
 
 use Core\Http\Controllers\Controller;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Contracts\View\View;
 use Plugins\Pages\Models\Page;
 

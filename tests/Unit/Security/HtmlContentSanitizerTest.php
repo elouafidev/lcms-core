@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Security;
 
+use Core\Content\HtmlContentSanitizer;
 use Core\Contracts\ContentSanitizerInterface;
-use Core\Security\Content\HtmlContentSanitizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

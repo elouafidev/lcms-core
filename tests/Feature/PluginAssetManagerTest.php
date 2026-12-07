@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use Core\Assets\PluginAssetManager;
-use Core\Lifecycle\PluginMigrationManager;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\Assets\PluginAssetManager;
+use Core\Plugin\Database\PluginMigrationManager;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

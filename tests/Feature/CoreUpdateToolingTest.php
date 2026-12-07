@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Core\Updater\Backup\DatabaseBackupService;
+use Core\Updater\Backup\DatabaseSnapshot;
 use Core\Updater\Exceptions\DatabaseBackupException;
-use Core\Updater\Services\DatabaseBackupService;
-use Core\Updater\Services\DatabaseSnapshot;
-use Core\Updater\UpdatePackageVerifier;
+use Core\Updater\Package\UpdatePackageVerifier;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;

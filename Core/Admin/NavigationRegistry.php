@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Core\Admin;
 
 use Core\Contracts\NavigationItemContract;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginRegistry;
 
 class NavigationRegistry
 {

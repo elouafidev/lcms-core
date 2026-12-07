@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use Core\Models\User;
-use Core\PluginManager\PluginManager;
+use Core\Auth\Models\User;
+use Core\Plugin\PluginManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

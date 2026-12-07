@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands\Concerns;
 
-use Core\Security\Audit\AuditLogger;
+use Core\Audit\AuditLogger;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;

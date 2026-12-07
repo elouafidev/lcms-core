@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands;
 
-use Core\PluginDiscovery\PluginDiscovery;
+use Core\Plugin\Discovery\PluginDiscovery;
 use Illuminate\Console\Command;
 
 /**

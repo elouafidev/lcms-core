@@ -6,9 +6,9 @@ namespace Tests\Unit\Themes;
 
 use Core\Contracts\ThemeInterface;
 use Core\Contracts\ThemeManifestInterface;
-use Core\Themes\DTO\DiscoveredTheme;
-use Core\Themes\DTO\ThemeManifest;
-use Core\Themes\ThemeDiscovery;
+use Core\Theme\Discovery\DiscoveredTheme;
+use Core\Theme\Discovery\ThemeDiscovery;
+use Core\Theme\Discovery\ThemeManifest;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use Tests\TestCase;

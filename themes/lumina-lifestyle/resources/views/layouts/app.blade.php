@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <!-- Feuille de style du thème Lumina Lifestyle -->
-    <link rel="stylesheet" href="{{ \Core\Themes\ThemeAssetManager::url('lumina-lifestyle', 'css/lumina.css') }}">
+    <link rel="stylesheet" href="{{ \Core\Theme\Assets\ThemeAssetManager::url('lumina-lifestyle', 'css/lumina.css') }}">
 </head>
 <body class="lumina-theme">
     <!-- Barre supérieure d'annonces & sélecteur de langue -->

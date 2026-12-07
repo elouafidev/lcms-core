@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands;
 
-use Core\Themes\ThemeManager;
+use Core\Theme\ThemeManager;
 use Illuminate\Console\Command;
 use Throwable;
 

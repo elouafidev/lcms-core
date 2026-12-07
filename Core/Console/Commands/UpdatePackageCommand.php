@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands;
 
-use Core\Updater\UpdatePackageSigner;
+use Core\Updater\Package\UpdatePackageSigner;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 

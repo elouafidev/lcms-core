@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Permissions;
 
-use Core\Permissions\Services\PluginPermissionSynchronizer;
-use Core\PluginDiscovery\DTO\PluginManifest;
+use Core\Plugin\Discovery\PluginManifest;
+use Core\Plugin\Permissions\PluginPermissionSynchronizer;
 use Core\RBAC\Models\Permission;
 use Core\RBAC\Models\Role;
 use Database\Seeders\RoleSeeder;

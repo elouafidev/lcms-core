@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Themes;
 
-use Core\PluginManager\PluginManager;
-use Core\Themes\DTO\DiscoveredTheme;
-use Core\Themes\Models\ThemeRecord;
-use Core\Themes\ThemeManager;
+use Core\Plugin\PluginManager;
+use Core\Theme\Discovery\DiscoveredTheme;
+use Core\Theme\Models\ThemeRecord;
+use Core\Theme\ThemeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;

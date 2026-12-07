@@ -66,7 +66,7 @@ Toutes les commandes, variables, hooks, directives et contrats de LCMS Core, sur
 | `CMS_UPDATE_MAX_COMPRESSION_RATIO` | `100` | Taux de compression maximal (protection contre les « bombes ZIP »). |
 | `CMS_UPDATE_MYSQLDUMP_PATH`, `CMS_UPDATE_MYSQL_PATH` | `mysqldump`, `mysql` | Outils de sauvegarde MySQL / MariaDB. |
 | `CMS_UPDATE_PG_DUMP_PATH`, `CMS_UPDATE_PG_RESTORE_PATH` | `pg_dump`, `pg_restore` | Outils de sauvegarde PostgreSQL. |
-| `CMS_VERSION` | `2.0.0` | Version du noyau (ne la modifiez pas à la main). |
+| `CMS_VERSION` | `2.1.0` | Version du noyau (ne la modifiez pas à la main). |
 
 Les variables Laravel habituelles (`APP_*`, `DB_*`, `MAIL_*`, `CACHE_*`, `SESSION_*`…) s'appliquent normalement. Le serveur SMTP peut aussi être réglé dans l'administration.
 
@@ -150,6 +150,24 @@ Ils se trouvent dans `Core/Contracts/`. Une extension ne dépend que d'eux, jama
 | `PluginInterface`, `PluginManifestInterface` | Lire l'état et le manifeste d'une extension. |
 | `ThemeInterface`, `ThemeManifestInterface` | Lire un thème et son manifeste. |
 | `PluginLifecycleListenerInterface` | Déclaré pour écouter installation, activation, désactivation, désinstallation et erreurs. **Pas encore déclenché par le noyau** : ne vous appuyez pas dessus pour l'instant. |
+
+## Anciens noms de classes (2.1)
+
+La version 2.1 range le noyau par module. Les classes ci-dessous ont changé de namespace, mais leur ancien nom reste utilisable jusqu'à la 3.0. L'ancien et le nouveau nom désignent la même classe et, dans le conteneur, la même instance. Utilisez le nouveau nom dans le code neuf.
+
+| Ancien nom | Nouveau nom |
+|---|---|
+| `Core\PluginManager\PluginManager` | `Core\Plugin\PluginManager` |
+| `Core\PluginRegistry\PluginRegistry` | `Core\Plugin\PluginRegistry` |
+| `Core\Assets\PluginAssetManager` | `Core\Plugin\Assets\PluginAssetManager` |
+| `Core\Recovery\SafeModeManager` | `Core\Plugin\Recovery\SafeModeManager` |
+| `Core\Themes\ThemeManager` | `Core\Theme\ThemeManager` |
+| `Core\Themes\ThemeAssetManager` | `Core\Theme\Assets\ThemeAssetManager` |
+| `Core\RBAC\Middleware\EnsureAdminAccess`, `EnsureUserHasPermission`, `EnsureUserIsSuperAdmin`, `ProtectAdminArea` | `Core\Http\Middleware\…` (même nom de classe) |
+| `Core\Settings\Middleware\CheckMaintenanceMode` | `Core\Http\Middleware\CheckMaintenanceMode` |
+| `Core\Models\User` | `Core\Auth\Models\User` |
+
+Les autres classes déplacées sont internes au noyau et n'ont pas d'ancien nom. Une analyse statique externe, comme PHPStan, ne voit pas ces alias : utilisez les nouveaux noms dans vos extensions.
 
 ## États d'une extension
 

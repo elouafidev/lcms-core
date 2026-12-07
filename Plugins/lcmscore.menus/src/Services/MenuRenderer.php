@@ -6,7 +6,7 @@ namespace Plugins\Menus\Services;
 
 use Core\Contracts\ContentSanitizerInterface;
 use Core\Hooks\HookManager;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Database\Eloquent\Collection;
 use Plugins\Menus\Models\Menu;
 use Plugins\Menus\Models\MenuItem;

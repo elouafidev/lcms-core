@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Core\Http\Controllers\Auth;
 
+use Core\Auth\Models\User;
 use Core\Http\Controllers\Controller;
-use Core\Models\User;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
