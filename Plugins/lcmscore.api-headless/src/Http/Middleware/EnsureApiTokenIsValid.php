@@ -16,18 +16,21 @@ class EnsureApiTokenIsValid
      */
     public function handle(Request $request, Closure $next, ?string $ability = null): Response
     {
-        $rawToken = $request->bearerToken();
-        if ($rawToken === null || trim($rawToken) === '') {
-            $queryToken = $request->query('api_token');
-            if (is_string($queryToken) && trim($queryToken) !== '') {
-                $rawToken = trim($queryToken);
-            }
+        // Header only (P9-T10 / ADR-0014): a token in the query string leaks
+        // into server logs, proxies, browser history and the Referer header.
+        if ($request->query->has('api_token')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Le paramètre ?api_token= n\'est plus accepté. Envoyez le jeton dans l\'en-tête Authorization: Bearer <token>.',
+            ], 400);
         }
+
+        $rawToken = $request->bearerToken();
 
         if ($rawToken === null || trim($rawToken) === '') {
             return response()->json([
                 'success' => false,
-                'message' => 'Authentification requise. Veuillez fournir un jeton API (Header Authorization: Bearer <token> ou ?api_token=).',
+                'message' => 'Authentification requise. Veuillez fournir un jeton API (en-tête Authorization: Bearer <token>).',
             ], 401);
         }
 

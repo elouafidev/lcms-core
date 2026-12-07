@@ -86,9 +86,31 @@ class Product extends Model
 
     /**
      * Decrement stock upon successful order.
+     *
+     * Atomic and conditional (P9-T10 / ADR-0014): the UPDATE only applies if
+     * enough stock remains, so two concurrent checkouts can never oversell,
+     * even on drivers without row locks (SQLite).
+     *
+     * @return bool false when the remaining stock is insufficient (nothing changed)
      */
-    public function reduceStock(int $quantity): void
+    public function reduceStock(int $quantity): bool
     {
-        $this->decrement('stock', $quantity);
+        if ($quantity <= 0) {
+            return true;
+        }
+
+        $affected = static::query()
+            ->whereKey($this->getKey())
+            ->where('stock', '>=', $quantity)
+            ->decrement('stock', $quantity);
+
+        if ($affected === 1) {
+            $this->stock -= $quantity;
+            $this->syncOriginalAttribute('stock');
+
+            return true;
+        }
+
+        return false;
     }
 }

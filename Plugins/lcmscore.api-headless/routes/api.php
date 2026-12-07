@@ -7,7 +7,7 @@ use Plugins\ApiHeadless\Http\Controllers\ApiContentController;
 use Plugins\ApiHeadless\Http\Middleware\EnsureApiTokenIsValid;
 
 // REST API v1 Routes
-Route::prefix('api/v1')->middleware(['api'])->group(function (): void {
+Route::prefix('api/v1')->middleware(['api', 'throttle:cms-api'])->group(function (): void {
     // Public Metadata
     Route::get('/info', [ApiContentController::class, 'info'])->name('api.v1.info');
 

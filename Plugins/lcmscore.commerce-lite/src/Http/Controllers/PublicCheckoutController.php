@@ -9,8 +9,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Plugins\CommerceLite\Exceptions\InsufficientStockException;
 use Plugins\CommerceLite\Models\Order;
 use Plugins\CommerceLite\Models\OrderItem;
+use Plugins\CommerceLite\Models\Product;
 use Plugins\CommerceLite\Services\CartService;
 
 class PublicCheckoutController extends Controller
@@ -46,7 +48,59 @@ class PublicCheckoutController extends Controller
             'shipping_address' => 'required|string|max:1000',
         ]);
 
-        $order = DB::transaction(function () use ($request, $cart): Order {
+        try {
+            $order = $this->placeOrder($request, $cart);
+        } catch (InsufficientStockException $e) {
+            // Nothing was written: the transaction rolled back.
+            return redirect('/cart')->with('commerce_error', $e->getMessage());
+        }
+
+        // Clear cart
+        $cart->clear();
+
+        return redirect('/checkout/success/'.$order->order_number);
+    }
+
+    /**
+     * Create the order atomically (P9-T10 / ADR-0014): the cart's products are
+     * locked (SELECT … FOR UPDATE, in id order to avoid deadlocks), stock and
+     * availability are re-checked, prices and total are taken from the locked
+     * rows, and each stock decrement is conditional.
+     *
+     * @throws InsufficientStockException
+     */
+    private function placeOrder(Request $request, CartService $cart): Order
+    {
+        return DB::transaction(function () use ($request, $cart): Order {
+            $quantities = [];
+            foreach ($cart->items() as $item) {
+                $quantities[$item['product']->id] = $item['quantity'];
+            }
+            ksort($quantities);
+
+            /** @var \Illuminate\Database\Eloquent\Collection<int, Product> $locked */
+            $locked = Product::query()
+                ->whereIn('id', array_keys($quantities))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $lines = [];
+            $total = 0;
+            foreach ($quantities as $productId => $quantity) {
+                $product = $locked->get($productId);
+                if (! $product instanceof Product || ! $product->is_active) {
+                    throw InsufficientStockException::unavailable();
+                }
+                if ($product->stock < $quantity) {
+                    throw InsufficientStockException::forProduct($product->name, $quantity, $product->stock);
+                }
+
+                $lines[] = ['product' => $product, 'quantity' => $quantity, 'subtotal' => $product->price * $quantity];
+                $total += $product->price * $quantity;
+            }
+
             $rawName = $request->input('customer_name');
             $customerName = is_string($rawName) ? trim($rawName) : '';
 
@@ -66,33 +120,30 @@ class PublicCheckoutController extends Controller
                 'customer_email' => $customerEmail,
                 'customer_phone' => $customerPhone,
                 'shipping_address' => $shippingAddress,
-                'total_amount' => $cart->total(),
+                'total_amount' => $total,
                 'status' => 'paid',
                 'payment_method' => 'stripe_checkout',
                 'paid_at' => now(),
             ]);
 
-            foreach ($cart->items() as $item) {
+            foreach ($lines as $line) {
                 OrderItem::create([
                     'order_id' => $order->id,
-                    'product_id' => $item['product']->id,
-                    'product_name' => $item['product']->name,
-                    'price' => $item['product']->price,
-                    'quantity' => $item['quantity'],
-                    'total' => $item['subtotal'],
+                    'product_id' => $line['product']->id,
+                    'product_name' => $line['product']->name,
+                    'price' => $line['product']->price,
+                    'quantity' => $line['quantity'],
+                    'total' => $line['subtotal'],
                 ]);
 
-                // Reduce stock
-                $item['product']->reduceStock($item['quantity']);
+                // Conditional decrement: never below zero, even under concurrency.
+                if (! $line['product']->reduceStock($line['quantity'])) {
+                    throw InsufficientStockException::forProduct($line['product']->name, $line['quantity'], (int) $line['product']->fresh()?->stock);
+                }
             }
 
             return $order;
         });
-
-        // Clear cart
-        $cart->clear();
-
-        return redirect('/checkout/success/'.$order->order_number);
     }
 
     /**

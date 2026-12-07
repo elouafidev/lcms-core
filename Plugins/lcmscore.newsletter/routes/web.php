@@ -8,9 +8,12 @@ use Plugins\Newsletter\Http\Controllers\PublicNewsletterController;
 
 // Public Newsletter Routes
 Route::middleware(['web'])->group(function (): void {
-    Route::post('/newsletter/subscribe', [PublicNewsletterController::class, 'subscribe'])->name('newsletter.subscribe');
-    Route::get('/newsletter/confirm/{token}', [PublicNewsletterController::class, 'confirm'])->name('newsletter.confirm');
-    Route::get('/newsletter/unsubscribe/{token}', [PublicNewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
+    // Rate limited (P9-T10): subscriptions send e-mails, tokens must not be brute-forced.
+    Route::middleware('throttle:cms-submit')->group(function (): void {
+        Route::post('/newsletter/subscribe', [PublicNewsletterController::class, 'subscribe'])->name('newsletter.subscribe');
+        Route::get('/newsletter/confirm/{token}', [PublicNewsletterController::class, 'confirm'])->name('newsletter.confirm');
+        Route::get('/newsletter/unsubscribe/{token}', [PublicNewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
+    });
 });
 
 // Admin Newsletter Management Routes
