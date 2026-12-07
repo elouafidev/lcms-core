@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Référence — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html" aria-current="page">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Référence</h1>
+<p>Toutes les commandes, variables, hooks, directives et contrats de LCMS Core, sur une seule page.</p>
+<h2 id="commandes-artisan"><a class="anchor" href="#commandes-artisan" aria-hidden="true">#</a>Commandes Artisan</h2>
+<h3 id="extensions"><a class="anchor" href="#extensions" aria-hidden="true">#</a>Extensions</h3>
+<table>
+<thead>
+<tr>
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>php artisan cms:plugin:list</code></td>
+<td>Liste les extensions et leur état.</td>
+</tr>
+<tr>
+<td><code>php artisan cms:plugin:enable &lt;id&gt;</code></td>
+<td>Installe (si besoin) puis active une extension.</td>
+</tr>
+<tr>
+<td><code>php artisan cms:plugin:disable &lt;id&gt;</code></td>
+<td>Désactive une extension (données conservées).</td>
+</tr>
+<tr>
+<td><code>php artisan cms:plugin:seed &lt;id&gt;</code></td>
+<td>Lance les seeders d'une extension. Options : <code>--all</code> (toutes les extensions actives), <code>--class=</code> (un seeder précis), <code>--force</code> (en production).</td>
+</tr>
+<tr>
+<td><code>php artisan cms:plugin:publish-assets &lt;id&gt;</code></td>
+<td>Copie <code>resources/assets</code> de l'extension dans <code>public/vendor/plugins/&lt;id&gt;</code>. Options : <code>--all</code>, <code>--force</code>.</td>
+</tr>
+<tr>
+<td><code>php artisan cms:plugin:cache</code></td>
+<td>Met en cache la liste des extensions (inclus dans <code>php artisan optimize</code>).</td>
+</tr>
+<tr>
+<td><code>php artisan cms:plugin:clear</code></td>
+<td>Supprime ce cache (inclus dans <code>php artisan optimize:clear</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="thèmes"><a class="anchor" href="#thèmes" aria-hidden="true">#</a>Thèmes</h3>
+<table>
+<thead>
+<tr>
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>php artisan cms:theme:list</code></td>
+<td>Liste les thèmes et indique le thème actif.</td>
+</tr>
+<tr>
+<td><code>php artisan cms:theme:activate &lt;id&gt;</code></td>
+<td>Active un thème et publie ses assets. Option : <code>--clean-previous</code> (retire les assets de l'ancien thème).</td>
+</tr>
+<tr>
+<td><code>php artisan cms:theme:publish-assets &lt;id&gt;</code></td>
+<td>Copie les assets d'un thème dans <code>public/vendor/themes/&lt;id&gt;</code>. Options : <code>--all</code>, <code>--force</code>, <code>--symlink</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sécurité-et-récupération"><a class="anchor" href="#sécurité-et-récupération" aria-hidden="true">#</a>Sécurité et récupération</h3>
+<table>
+<thead>
+<tr>
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>php artisan cms:recovery:safe-mode</code></td>
+<td>Affiche l'état du mode de secours. <code>--on</code> : aucune extension ne démarre. <code>--off</code> : retour à la normale.</td>
+</tr>
+<tr>
+<td><code>php artisan cms:recovery:disable-2fa &lt;email&gt;</code></td>
+<td>Désactive la 2FA d'un compte bloqué.</td>
+</tr>
+<tr>
+<td><code>php artisan cms:security:enable-2fa [email]</code></td>
+<td>Active la 2FA d'un compte en ligne de commande.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mises-à-jour-du-noyau"><a class="anchor" href="#mises-à-jour-du-noyau" aria-hidden="true">#</a>Mises à jour du noyau</h3>
+<table>
+<thead>
+<tr>
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>php artisan cms:update:keygen --output=&lt;fichier&gt;</code></td>
+<td>Crée une paire de clés Ed25519. La clé privée va dans le fichier (à garder hors du serveur web), la clé publique est affichée.</td>
+</tr>
+<tr>
+<td><code>php artisan cms:update:package &lt;dossier&gt; --release=2.1.0 --min-core=2.0.0 --key=&lt;clé privée&gt; --output=&lt;zip&gt;</code></td>
+<td>Construit et signe un paquet de mise à jour.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="démonstration"><a class="anchor" href="#démonstration" aria-hidden="true">#</a>Démonstration</h3>
+<table>
+<thead>
+<tr>
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>php artisan lcms:seed-demo</code></td>
+<td>Remplit les extensions actives avec le contenu de démonstration et active le thème <code>lumina-lifestyle</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="variables-denvironnement-env"><a class="anchor" href="#variables-denvironnement-env" aria-hidden="true">#</a>Variables d'environnement (<code>.env</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Défaut</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CMS_REGISTRATION_ENABLED</code></td>
+<td><code>false</code></td>
+<td>Ouvre l'inscription publique (sans aucun rôle attribué).</td>
+</tr>
+<tr>
+<td><code>CMS_PLUGINS_PATH</code></td>
+<td><code>Plugins/</code></td>
+<td>Dossier des extensions.</td>
+</tr>
+<tr>
+<td><code>CMS_PLUGINS_CACHE</code></td>
+<td><code>storage/framework/cache/cms_plugins.php</code></td>
+<td>Fichier du cache des extensions.</td>
+</tr>
+<tr>
+<td><code>CMS_PLUGINS_ZIP_MAX_ENTRIES</code></td>
+<td><code>5000</code></td>
+<td>Nombre maximal de fichiers dans un ZIP d'extension.</td>
+</tr>
+<tr>
+<td><code>CMS_PLUGINS_ZIP_MAX_BYTES</code></td>
+<td><code>104857600</code> (100 Mio)</td>
+<td>Taille décompressée maximale d'un ZIP d'extension.</td>
+</tr>
+<tr>
+<td><code>CMS_THEMES_PATH</code></td>
+<td><code>themes/</code></td>
+<td>Dossier des thèmes.</td>
+</tr>
+<tr>
+<td><code>CMS_RATE_LIMIT_API</code></td>
+<td><code>60</code></td>
+<td>Requêtes par minute sur l'API (par jeton, sinon par IP).</td>
+</tr>
+<tr>
+<td><code>CMS_RATE_LIMIT_SUBMIT</code></td>
+<td><code>10</code></td>
+<td>Envois de formulaires et newsletter par minute et par IP.</td>
+</tr>
+<tr>
+<td><code>CMS_RATE_LIMIT_SEARCH</code></td>
+<td><code>60</code></td>
+<td>Recherches par minute et par IP.</td>
+</tr>
+<tr>
+<td><code>CMS_RATE_LIMIT_CHECKOUT</code></td>
+<td><code>10</code></td>
+<td>Validations de commande par minute et par IP.</td>
+</tr>
+<tr>
+<td><code>CMS_UPDATE_PUBLIC_KEYS</code></td>
+<td>vide</td>
+<td>Clés publiques de confiance pour les mises à jour (base64, séparées par des virgules). Vide = toute mise à jour refusée.</td>
+</tr>
+<tr>
+<td><code>CMS_UPDATE_DATABASE_BACKUP</code></td>
+<td><code>required</code></td>
+<td><code>required</code> refuse une mise à jour si la base ne peut pas être sauvegardée ; <code>best_effort</code> continue.</td>
+</tr>
+<tr>
+<td><code>CMS_UPDATE_MAX_ENTRIES</code></td>
+<td><code>10000</code></td>
+<td>Fichiers maximum dans un paquet de mise à jour.</td>
+</tr>
+<tr>
+<td><code>CMS_UPDATE_MAX_UNCOMPRESSED_BYTES</code></td>
+<td><code>268435456</code> (256 Mio)</td>
+<td>Taille décompressée maximale d'un paquet.</td>
+</tr>
+<tr>
+<td><code>CMS_UPDATE_MAX_COMPRESSION_RATIO</code></td>
+<td><code>100</code></td>
+<td>Taux de compression maximal (protection contre les « bombes ZIP »).</td>
+</tr>
+<tr>
+<td><code>CMS_UPDATE_MYSQLDUMP_PATH</code>, <code>CMS_UPDATE_MYSQL_PATH</code></td>
+<td><code>mysqldump</code>, <code>mysql</code></td>
+<td>Outils de sauvegarde MySQL / MariaDB.</td>
+</tr>
+<tr>
+<td><code>CMS_UPDATE_PG_DUMP_PATH</code>, <code>CMS_UPDATE_PG_RESTORE_PATH</code></td>
+<td><code>pg_dump</code>, <code>pg_restore</code></td>
+<td>Outils de sauvegarde PostgreSQL.</td>
+</tr>
+<tr>
+<td><code>CMS_VERSION</code></td>
+<td><code>2.0.0</code></td>
+<td>Version du noyau (ne la modifiez pas à la main).</td>
+</tr>
+</tbody>
+</table>
+<p>Les variables Laravel habituelles (<code>APP_*</code>, <code>DB_*</code>, <code>MAIL_*</code>, <code>CACHE_*</code>, <code>SESSION_*</code>…) s'appliquent normalement. Le serveur SMTP peut aussi être réglé dans l'administration.</p>
+<h2 id="hooks"><a class="anchor" href="#hooks" aria-hidden="true">#</a>Hooks</h2>
+<h3 id="filtres-fournis"><a class="anchor" href="#filtres-fournis" aria-hidden="true">#</a>Filtres fournis</h3>
+<table>
+<thead>
+<tr>
+<th>Filtre</th>
+<th>Valeur filtrée</th>
+<th>Arguments</th>
+<th>Qui l'appelle</th>
+<th>Qui s'y abonne</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cms.head</code></td>
+<td>HTML ajouté dans <code>&lt;head&gt;</code></td>
+<td>—</td>
+<td>Le layout du thème</td>
+<td>Noyau (CSS et balises personnalisés, priorité 100), SEO, Blog (lien RSS), i18n (<code>hreflang</code>)</td>
+</tr>
+<tr>
+<td><code>cms.footer</code></td>
+<td>HTML ajouté avant <code>&lt;/body&gt;</code></td>
+<td>—</td>
+<td>Le layout du thème</td>
+<td>Noyau (JavaScript personnalisé, priorité 100)</td>
+</tr>
+<tr>
+<td><code>cms.menu</code></td>
+<td>HTML d'un menu</td>
+<td><code>$slug</code>, <code>$options</code></td>
+<td>Les thèmes</td>
+<td>Menus</td>
+</tr>
+<tr>
+<td><code>menu.rendered</code></td>
+<td>HTML d'un menu rendu</td>
+<td><code>$slug</code>, <code>$options</code></td>
+<td>Menus</td>
+<td>— (libre pour vos extensions)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="api"><a class="anchor" href="#api" aria-hidden="true">#</a>API</h3>
+<pre><code class="language-php">use Core\Hooks\HookManager;          // à injecter, ou la façade Core\Hooks\Facades\Hook
+
+$hooks-&gt;addFilter('nom', $callback, 20);       // s'abonner à un filtre
+$valeur = $hooks-&gt;applyFilter('nom', $valeur, ...$args);   // alias : filter()
+$hooks-&gt;addAction('nom', $callback, 20);       // s'abonner à une action
+$hooks-&gt;doAction('nom', ...$args);             // alias : action()
+$hooks-&gt;hasFilter('nom');  $hooks-&gt;removeFilter('nom', $callback);
+$hooks-&gt;hasAction('nom');  $hooks-&gt;removeAction('nom', $callback);
+$hooks-&gt;addSubscriber(new MonAbonne());        // HookSubscriberInterface
+</code></pre>
+<p>Priorité par défaut : <strong>20</strong>. Les abonnements sont exécutés du plus petit nombre au plus grand.</p>
+<h2 id="directives-blade"><a class="anchor" href="#directives-blade" aria-hidden="true">#</a>Directives Blade</h2>
+<h3 id="fournies-par-le-noyau"><a class="anchor" href="#fournies-par-le-noyau" aria-hidden="true">#</a>Fournies par le noyau</h3>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@safeHtml($html)</code></td>
+<td>Affiche du contenu riche assaini (pas de script, iframe, formulaire, attribut <code>on*</code>, URL <code>javascript:</code>).</td>
+</tr>
+<tr>
+<td><code>@safeCustomHtml($html)</code></td>
+<td>Idem, en autorisant les attributs <code>style</code> et <code>class</code>.</td>
+</tr>
+<tr>
+<td><code>@safeUrl($url)</code></td>
+<td>Affiche une URL neutralisée et échappée (<code>http(s)</code>, <code>mailto</code>, <code>tel</code>, relative ; sinon <code>#</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="fournies-par-les-extensions-si-elles-sont-actives"><a class="anchor" href="#fournies-par-les-extensions-si-elles-sont-actives" aria-hidden="true">#</a>Fournies par les extensions (si elles sont actives)</h3>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Extension</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@menu('slug')</code></td>
+<td>menus</td>
+<td>Affiche un menu.</td>
+</tr>
+<tr>
+<td><code>@renderBlock('slug')</code></td>
+<td>blocks</td>
+<td>Affiche un bloc.</td>
+</tr>
+<tr>
+<td><code>@renderForm('slug')</code></td>
+<td>forms</td>
+<td>Affiche un formulaire actif.</td>
+</tr>
+<tr>
+<td><code>@searchBar</code></td>
+<td>search</td>
+<td>Barre de recherche.</td>
+</tr>
+<tr>
+<td><code>@newsletterForm</code></td>
+<td>newsletter</td>
+<td>Formulaire d'inscription.</td>
+</tr>
+<tr>
+<td><code>@langSwitcher</code></td>
+<td>i18n</td>
+<td>Sélecteur de langue.</td>
+</tr>
+<tr>
+<td><code>@cartButton</code></td>
+<td>commerce-lite</td>
+<td>Bouton du panier.</td>
+</tr>
+<tr>
+<td><code>@price($centimes)</code></td>
+<td>commerce-lite</td>
+<td>Affiche un prix : <code>@price(1250)</code> → <code>12,50 €</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="middlewares-et-limiteurs"><a class="anchor" href="#middlewares-et-limiteurs" aria-hidden="true">#</a>Middlewares et limiteurs</h2>
+<table>
+<thead>
+<tr>
+<th>Nom</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>admin.access</code></td>
+<td>Compte actif avec au moins une permission. Obligatoire sur toute route <code>/admin</code>.</td>
+</tr>
+<tr>
+<td><code>permission:&lt;clé&gt;</code></td>
+<td>Exige une permission précise (le Super Administrateur les a toutes).</td>
+</tr>
+<tr>
+<td><code>super_admin</code></td>
+<td>Réservé au rôle Super Administrateur.</td>
+</tr>
+<tr>
+<td><code>throttle:cms-api</code></td>
+<td>60 requêtes / minute, par jeton API ou par IP.</td>
+</tr>
+<tr>
+<td><code>throttle:cms-submit</code></td>
+<td>10 envois / minute / IP.</td>
+</tr>
+<tr>
+<td><code>throttle:cms-search</code></td>
+<td>60 recherches / minute / IP.</td>
+</tr>
+<tr>
+<td><code>throttle:cms-checkout</code></td>
+<td>10 validations de commande / minute / IP.</td>
+</tr>
+</tbody>
+</table>
+<p>Au-delà de la limite, la réponse est <code>429 Too Many Requests</code>.</p>
+<h2 id="contrats-publics"><a class="anchor" href="#contrats-publics" aria-hidden="true">#</a>Contrats publics</h2>
+<p>Ils se trouvent dans <code>Core/Contracts/</code>. Une extension ne dépend que d'eux, jamais des classes d'une autre extension.</p>
+<table>
+<thead>
+<tr>
+<th>Contrat</th>
+<th>À quoi il sert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ContentSanitizerInterface</code></td>
+<td>Assainir du HTML (<code>sanitizeRichText</code>, <code>sanitizeCustomHtml</code>) et des URL (<code>sanitizeUrl</code>).</td>
+</tr>
+<tr>
+<td><code>SearchableProviderInterface</code></td>
+<td>Proposer ses contenus à la recherche du site. Résultats : <code>Content\SearchableItem</code> (<code>title</code>, <code>url</code>, <code>text</code>, <code>date</code>).</td>
+</tr>
+<tr>
+<td><code>HeadlessContentProviderInterface</code></td>
+<td>Exposer une collection dans l'API REST (<code>/api/v1/content/{collection}</code>). Pages : <code>Content\ContentCollection</code> (<code>items</code>, <code>currentPage</code>, <code>lastPage</code>, <code>total</code>).</td>
+</tr>
+<tr>
+<td><code>ContentProviderRegistryInterface</code></td>
+<td>Enregistrer ses fournisseurs : <code>registerSearchable()</code>, <code>registerHeadless()</code>.</td>
+</tr>
+<tr>
+<td><code>HookSubscriberInterface</code></td>
+<td>Déclarer plusieurs abonnements aux hooks dans une classe (<code>getSubscribedHooks()</code>).</td>
+</tr>
+<tr>
+<td><code>MediaStorageInterface</code></td>
+<td>Stocker et retrouver des médias (implémenté par la médiathèque).</td>
+</tr>
+<tr>
+<td><code>NavigationItemContract</code></td>
+<td>Un élément du menu d'administration (voir <code>Core\Admin\NavigationRegistry::registerItem()</code>).</td>
+</tr>
+<tr>
+<td><code>PluginInterface</code>, <code>PluginManifestInterface</code></td>
+<td>Lire l'état et le manifeste d'une extension.</td>
+</tr>
+<tr>
+<td><code>ThemeInterface</code>, <code>ThemeManifestInterface</code></td>
+<td>Lire un thème et son manifeste.</td>
+</tr>
+<tr>
+<td><code>PluginLifecycleListenerInterface</code></td>
+<td>Déclaré pour écouter installation, activation, désactivation, désinstallation et erreurs. <strong>Pas encore déclenché par le noyau</strong> : ne vous appuyez pas dessus pour l'instant.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="états-dune-extension"><a class="anchor" href="#états-dune-extension" aria-hidden="true">#</a>États d'une extension</h2>
+<p><code>AVAILABLE</code> (sur disque) → <code>INSTALLED</code> (tables créées) → <code>ACTIVE</code> (code chargé) ⇄ <code>DISABLED</code> (arrêtée, données conservées). <code>ERROR</code> : plantage au démarrage, extension en quarantaine. Voir <a href="fonctionnement.html#le-cycle-de-vie-dune-extension">Fonctionnement</a>.</p>
+<h2 id="permissions-du-noyau"><a class="anchor" href="#permissions-du-noyau" aria-hidden="true">#</a>Permissions du noyau</h2>
+<table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Autorise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>plugins.view</code> / <code>plugins.manage</code></td>
+<td>Voir / gérer les extensions (l'import ZIP exige en plus Super Administrateur).</td>
+</tr>
+<tr>
+<td><code>themes.view</code> / <code>themes.manage</code></td>
+<td>Voir / gérer les thèmes (l'import ZIP exige en plus Super Administrateur).</td>
+</tr>
+<tr>
+<td><code>appearance.customize</code></td>
+<td>CSS, JavaScript et balises <code>&lt;head&gt;</code> personnalisés.</td>
+</tr>
+<tr>
+<td><code>settings.general.view</code> / <code>.manage</code></td>
+<td>Son propre compte (profil, mot de passe, 2FA, sessions).</td>
+</tr>
+<tr>
+<td><code>settings.site.view</code> / <code>.manage</code></td>
+<td>Paramètres du site, SMTP, maintenance, caches.</td>
+</tr>
+<tr>
+<td><code>settings.roles.view</code> / <code>.manage</code></td>
+<td>Rôles et permissions.</td>
+</tr>
+<tr>
+<td><code>settings.users.view</code> / <code>.manage</code></td>
+<td>Comptes utilisateurs.</td>
+</tr>
+<tr>
+<td><code>settings.update.view</code> / <code>.manage</code></td>
+<td>Mises à jour du noyau (l'envoi d'un paquet exige en plus Super Administrateur).</td>
+</tr>
+<tr>
+<td><code>audit.logs.view</code></td>
+<td>Journal d'audit (réservé : pas encore d'écran dans l'administration).</td>
+</tr>
+</tbody>
+</table>
+<p>Les permissions des extensions sont listées dans <a href="extensions.html">Extensions officielles</a>.</p>
+<h2 id="tables-du-noyau"><a class="anchor" href="#tables-du-noyau" aria-hidden="true">#</a>Tables du noyau</h2>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cms_plugins</code></td>
+<td>Extensions installées et leur état.</td>
+</tr>
+<tr>
+<td><code>cms_plugin_migrations</code></td>
+<td>Migrations exécutées par chaque extension.</td>
+</tr>
+<tr>
+<td><code>cms_plugin_errors</code></td>
+<td>Erreurs des extensions en quarantaine.</td>
+</tr>
+<tr>
+<td><code>cms_themes</code></td>
+<td>Thèmes et thème actif, avec leurs réglages.</td>
+</tr>
+<tr>
+<td><code>cms_settings</code></td>
+<td>Paramètres du site (les valeurs sensibles sont chiffrées).</td>
+</tr>
+<tr>
+<td><code>cms_audit_logs</code></td>
+<td>Journal d'audit.</td>
+</tr>
+<tr>
+<td><code>cms_updates_history</code></td>
+<td>Historique des mises à jour du noyau.</td>
+</tr>
+<tr>
+<td><code>users</code>, <code>roles</code>, <code>permissions</code>, <code>role_user</code>, <code>permission_role</code></td>
+<td>Comptes, rôles et permissions (RBAC).</td>
+</tr>
+</tbody>
+</table>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/reference.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

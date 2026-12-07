@@ -1,0 +1,178 @@
+/* Style of the LCMS Core documentation site (docs/*.html). No build step, no external resources. */
+
+:root {
+    --bg: #ffffff;
+    --bg-soft: #f6f8fb;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f3f4f6;
+    --pre-bg: #0f172a;
+    --pre-text: #e2e8f0;
+    --topbar: #050914;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0b1020;
+        --bg-soft: #111827;
+        --text: #e5e7eb;
+        --muted: #9ca3af;
+        --border: #1f2937;
+        --accent: #60a5fa;
+        --accent-soft: #172554;
+        --code-bg: #1f2937;
+        --pre-bg: #020617;
+    }
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-padding-top: 4.5rem; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+a { color: var(--accent); }
+
+/* Top bar */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 3.5rem;
+    padding: 0 1.25rem;
+    background: var(--topbar);
+    color: #fff;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-decoration: none;
+}
+
+.brand span { color: #60a5fa; }
+.brand img { border-radius: 6px; }
+.github { color: #cbd5e1; text-decoration: none; font-size: .95rem; }
+.github:hover { color: #fff; }
+
+/* Layout */
+.layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.sidebar {
+    position: sticky;
+    top: 3.5rem;
+    align-self: start;
+    height: calc(100vh - 3.5rem);
+    overflow-y: auto;
+    padding: 1.5rem 1rem;
+    border-right: 1px solid var(--border);
+}
+
+.sidebar ul { list-style: none; margin: 0; padding: 0; }
+
+.sidebar a {
+    display: block;
+    padding: .45rem .75rem;
+    border-radius: 6px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: .95rem;
+}
+
+.sidebar a:hover { background: var(--bg-soft); }
+.sidebar a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+.content { padding: 2rem 2.5rem 3rem; min-width: 0; }
+
+/* Typography */
+h1, h2, h3, h4 { line-height: 1.3; position: relative; }
+h1 { font-size: 2rem; margin: 0 0 1rem; }
+h2 { font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-bottom: .4rem; border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
+h4 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; }
+
+.anchor {
+    position: absolute;
+    left: -1.1em;
+    padding-right: .3em;
+    color: var(--muted);
+    text-decoration: none;
+    opacity: 0;
+}
+
+h2:hover .anchor, h3:hover .anchor, h4:hover .anchor { opacity: 1; }
+
+p, ul, ol, table, pre, blockquote { margin: 0 0 1rem; }
+li { margin: .25rem 0; }
+li > input[type="checkbox"] { margin-right: .4rem; }
+img { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; }
+
+blockquote {
+    margin-left: 0;
+    padding: .75rem 1rem;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 6px 6px 0;
+}
+
+blockquote p:last-child { margin-bottom: 0; }
+
+/* Code */
+code {
+    font: .875em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    background: var(--code-bg);
+    padding: .15em .35em;
+    border-radius: 4px;
+}
+
+pre {
+    overflow-x: auto;
+    padding: 1rem 1.15rem;
+    background: var(--pre-bg);
+    color: var(--pre-text);
+    border-radius: 8px;
+}
+
+pre code { background: none; padding: 0; color: inherit; font-size: .85rem; }
+
+/* Tables */
+table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; }
+th, td { padding: .5rem .75rem; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { background: var(--bg-soft); }
+
+.page-footer {
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+/* Small screens: the menu goes above the content */
+@media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 1rem; }
+    .sidebar ul { display: flex; flex-wrap: wrap; gap: .25rem; }
+    .content { padding: 1.5rem 1.1rem 2.5rem; }
+    .anchor { display: none; }
+}

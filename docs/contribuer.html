@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contribuer au développement — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html" aria-current="page">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Contribuer au développement</h1>
+<p>Cette page s'adresse à ceux qui veulent améliorer LCMS Core lui-même : le noyau, les extensions officielles ou la documentation.</p>
+<h2 id="préparer-son-poste"><a class="anchor" href="#préparer-son-poste" aria-hidden="true">#</a>Préparer son poste</h2>
+<pre><code class="language-bash">git clone https://github.com/elouafidev/lcms-core.git
+cd lcms-core
+composer run setup
+composer run dev        # serveur, file d'attente et Vite en parallèle
+</code></pre>
+<p>Outils : PHP 8.3+, Composer 2, Node.js 20.19+ ou 22.12+, Git.</p>
+<h2 id="organisation-du-dépôt"><a class="anchor" href="#organisation-du-dépôt" aria-hidden="true">#</a>Organisation du dépôt</h2>
+<pre><code class="language-text">Core/                 Le noyau (namespace Core\)
+├── Contracts/        Contrats publics : la seule partie dont les extensions dépendent
+├── PluginDiscovery/  Lecture et validation des plugin.json, import ZIP
+├── PluginManager/    Installation, activation, désactivation, démarrage
+├── PluginRegistry/   État des extensions en base
+├── DependencyResolver/ Ordre de démarrage et vérification des versions
+├── Lifecycle/        Migrations et seeders des extensions
+├── Hooks/            Actions et filtres
+├── Themes/           Découverte, activation et surcharge des vues
+├── RBAC/ Security/   Rôles, permissions, 2FA, assainissement, audit
+├── Settings/         Paramètres du site, SMTP, maintenance
+├── Updater/          Mises à jour signées du noyau
+├── Recovery/         Mode de secours et quarantaine
+├── Admin/            Menu d'administration
+├── Http/             Contrôleurs, middlewares, limiteurs de débit
+├── resources/        Vues et assets de l'administration
+└── routes/           Routes du noyau (web, admin, console)
+Plugins/              Les 15 extensions officielles (une par dossier)
+themes/               Les thèmes livrés
+config/cms.php        Configuration du CMS
+database/             Migrations et seeders du noyau
+tests/                Unit, Feature, Architecture
+docs/                 Cette documentation
+</code></pre>
+<h2 id="les-règles-du-projet"><a class="anchor" href="#les-règles-du-projet" aria-hidden="true">#</a>Les règles du projet</h2>
+<ol>
+<li><strong>Le noyau reste minimal.</strong> Aucune fonctionnalité de contenu (pages, blog, boutique, médias…) dans <code>Core/</code> : elle va dans une extension.</li>
+<li><strong>Les extensions ne dépendent que des contrats</strong> (<code>Core/Contracts/</code>) et des hooks, jamais des classes d'une autre extension. Le noyau n'importe jamais une classe de <code>Plugins\</code>. Des tests d'architecture le vérifient.</li>
+<li><strong>Chaque extension possède ses données</strong> : ses migrations, ses tables. Aucune suppression de données n'est automatique.</li>
+<li><strong>Code strict</strong> : <code>declare(strict_types=1);</code>, types sur tous les paramètres et retours, PHP 8.3, Laravel 13.</li>
+<li><strong>Injection de dépendances</strong> plutôt que façades ou singletons cachés.</li>
+<li><strong>Aucune erreur masquée</strong> : pas de <code>catch (\Throwable $e) {}</code> vide. Une erreur est journalisée avec son contexte.</li>
+<li><strong>Sécurité</strong> : routes d'administration protégées par permission et CSRF, manifestes validés, pas d'<code>eval()</code>, pas de secret dans le dépôt.</li>
+<li><strong>Les contrats publics sont stables.</strong> Les modifier casse les extensions tierces : ajoutez plutôt un nouveau contrat ou une méthode dans une nouvelle interface.</li>
+</ol>
+<h2 id="vérifier-avant-de-proposer-un-changement"><a class="anchor" href="#vérifier-avant-de-proposer-un-changement" aria-hidden="true">#</a>Vérifier avant de proposer un changement</h2>
+<pre><code class="language-bash">composer test            # 626 tests (Unit, Feature, Architecture)
+composer run analyse     # PHPStan niveau 8, 0 erreur attendue
+composer run lint        # style Laravel Pint (composer run format pour corriger)
+composer audit           # aucune vulnérabilité connue dans les dépendances
+php artisan migrate:status
+</code></pre>
+<p>Toutes ces commandes doivent passer. <strong>Ne supprimez jamais un test pour faire passer la suite</strong> : corrigez la cause.</p>
+<h3 id="écrire-des-tests"><a class="anchor" href="#écrire-des-tests" aria-hidden="true">#</a>Écrire des tests</h3>
+<ul>
+<li><code>tests/Unit/</code> : une classe isolée (validateur de manifeste, résolveur de dépendances, hooks…).</li>
+<li><code>tests/Feature/</code> : un comportement complet via HTTP ou Artisan (installer une extension, envoyer un formulaire…). Les tests des extensions sont dans <code>tests/Feature/Plugins/</code>.</li>
+<li><code>tests/Architecture/</code> : les règles de structure (le noyau n'importe pas <code>Plugins\</code>, toutes les routes <code>/admin</code> sont protégées, etc.).</li>
+</ul>
+<p>Les tests utilisent SQLite en mémoire : aucune base ni <code>.env</code> à préparer. Un correctif s'accompagne d'un test qui échouait avant lui.</p>
+<h3 id="intégration-continue"><a class="anchor" href="#intégration-continue" aria-hidden="true">#</a>Intégration continue</h3>
+<p>Le workflow <a href="https://github.com/elouafidev/lcms-core/blob/main/.github/workflows/ci.yml"><code>.github/workflows/ci.yml</code></a> s'exécute à chaque push sur <code>main</code> et sur chaque pull request :</p>
+<ul>
+<li><strong>Qualité</strong> : <code>composer validate --strict</code>, Pint, PHPStan, <code>composer audit</code> ;</li>
+<li><strong>Tests</strong> : la suite complète sous PHP 8.3 (Linux) ;</li>
+<li><strong>Assets</strong> : <code>npm install</code> puis <code>vite build</code> sous Node 22.</li>
+</ul>
+<h2 id="proposer-une-modification"><a class="anchor" href="#proposer-une-modification" aria-hidden="true">#</a>Proposer une modification</h2>
+<ol>
+<li>Créez une branche depuis <code>main</code> : <code>feat/…</code>, <code>fix/…</code>, <code>docs/…</code>, <code>refactor/…</code>, <code>ci/…</code>.</li>
+<li>Faites des commits clairs au format <em>Conventional Commits</em> : <code>fix(plugins): …</code>, <code>feat(themes): …</code>, <code>docs: …</code>.</li>
+<li>Lancez les vérifications ci-dessus.</li>
+<li>Mettez à jour la documentation (<code>docs/</code> et <code>README.md</code>) si le comportement visible change.</li>
+<li>Ouvrez une pull request qui explique le problème, la solution et la façon de la tester.</li>
+</ol>
+<h2 id="documentation"><a class="anchor" href="#documentation" aria-hidden="true">#</a>Documentation</h2>
+<p>Les pages sont des fichiers Markdown dans <code>docs/</code>, lisibles sur GitHub. Le site HTML (GitHub Pages) est généré à partir d'eux :</p>
+<pre><code class="language-bash">composer run docs       # régénère docs/*.html à partir de docs/*.md
+</code></pre>
+<ul>
+<li>Modifiez <strong>uniquement les fichiers <code>.md</code></strong>, puis régénérez et commitez les <code>.html</code> avec eux.</li>
+<li>Liens entre pages : écrivez <code>installation.md</code> ; ils deviennent <code>installation.html</code> dans le site.</li>
+<li>Le gabarit est <code>docs/_build/template.html</code>, le style <code>docs/assets/docs.css</code>, le script de génération <code>docs/_build/build.php</code>.</li>
+<li>La CI vérifie que les <code>.html</code> sont à jour : si vous oubliez <code>composer run docs</code>, le job <em>Qualité</em> échoue.</li>
+<li>Écrivez simplement : phrases courtes, exemples complets qui fonctionnent, vocabulaire de l'interface (« Gestion des Plugins », « Activer »…).</li>
+</ul>
+<h2 id="publier-une-version"><a class="anchor" href="#publier-une-version" aria-hidden="true">#</a>Publier une version</h2>
+<ol>
+<li>Mettez à jour la version dans <code>config/cms.php</code> (<code>CMS_VERSION</code>) et les notes de version.</li>
+<li>Créez une étiquette Git : <code>git tag 2.1.0 &amp;&amp; git push origin 2.1.0</code>.</li>
+<li>Pour les sites mis à jour depuis l'administration, construisez un paquet signé avec <code>cms:update:package</code> (voir <a href="securite.html#mises-%C3%A0-jour-du-noyau-sign%C3%A9es">Sécurité</a>).</li>
+</ol>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/contribuer.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

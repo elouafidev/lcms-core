@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Créer un thème — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html" aria-current="page">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Créer un thème</h1>
+<p>Un thème décide de l'apparence du site public : mise en page, couleurs, polices, et rendu des pages des extensions. Il ne contient pas de logique : les contenus viennent des extensions.</p>
+<p>Deux thèmes servent d'exemple :</p>
+<ul>
+<li><code>themes/default-modern</code> : un thème minimal, idéal pour comprendre ;</li>
+<li><code>themes/lumina-lifestyle</code> : un thème complet (magazine + boutique) qui remplace les vues du blog, de la boutique et des pages.</li>
+</ul>
+<h2 id="1-la-structure-du-dossier"><a class="anchor" href="#1-la-structure-du-dossier" aria-hidden="true">#</a>1. La structure du dossier</h2>
+<pre><code class="language-text">themes/mon-theme/
+├── theme.json                     ← le manifeste (obligatoire)
+└── resources/
+    ├── views/
+    │   ├── layouts/app.blade.php  ← la mise en page générale
+    │   ├── partials/              ← en-tête, pied de page… (facultatif)
+    │   ├── welcome.blade.php      ← la page d'accueil « / » (facultatif)
+    │   └── plugins/               ← vues d'extensions remplacées
+    │       ├── pages/page.blade.php
+    │       └── blog/public/index.blade.php
+    └── assets/                    ← CSS, JS, images
+        └── css/theme.css
+</code></pre>
+<h2 id="2-le-manifeste-themejson"><a class="anchor" href="#2-le-manifeste-themejson" aria-hidden="true">#</a>2. Le manifeste <code>theme.json</code></h2>
+<pre><code class="language-json">{
+    &quot;id&quot;: &quot;mon-theme&quot;,
+    &quot;name&quot;: &quot;Mon Thème&quot;,
+    &quot;version&quot;: &quot;1.0.0&quot;,
+    &quot;description&quot;: &quot;Un thème clair pour mon site.&quot;,
+    &quot;author&quot;: { &quot;name&quot;: &quot;Moi&quot;, &quot;email&quot;: &quot;moi@exemple.fr&quot;, &quot;url&quot;: &quot;https://exemple.fr&quot; },
+    &quot;parent&quot;: null,
+    &quot;assets&quot;: { &quot;css&quot;: &quot;css/theme.css&quot; },
+    &quot;settings&quot;: {
+        &quot;primary_color&quot;: &quot;#2563eb&quot;,
+        &quot;show_reading_time&quot;: true
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Clé</th>
+<th>Obligatoire</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>oui</td>
+<td>Identifiant : lettres, chiffres, <code>.</code>, <code>_</code>, <code>-</code> (64 caractères max). Nommez le dossier pareil.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>oui</td>
+<td>Nom affiché dans l'administration.</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>oui</td>
+<td>Version du thème.</td>
+</tr>
+<tr>
+<td><code>description</code>, <code>author</code></td>
+<td>non</td>
+<td>Informations affichées. <code>author</code> peut être un texte ou un objet <code>name</code> / <code>email</code> / <code>url</code>.</td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>non</td>
+<td>Identifiant d'un thème parent (voir §7).</td>
+</tr>
+<tr>
+<td><code>assets</code></td>
+<td>non</td>
+<td>Liste indicative de vos fichiers (nom → chemin dans <code>assets/</code>).</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>non</td>
+<td>Réglages par défaut du thème, enregistrés à l'activation.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-la-mise-en-page-générale"><a class="anchor" href="#3-la-mise-en-page-générale" aria-hidden="true">#</a>3. La mise en page générale</h2>
+<p><code>resources/views/layouts/app.blade.php</code> est la base de toutes vos pages. Elle s'appelle <code>theme::layouts.app</code>.</p>
+<pre><code class="language-blade">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;{{ str_replace('_', '-', app()-&gt;getLocale()) }}&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+    &lt;title&gt;@yield('title', config('app.name'))&lt;/title&gt;
+
+    {{-- Obligatoire : SEO, RSS, hreflang et le CSS personnalisé de l'administration passent par ici --}}
+    {!! \Core\Hooks\Facades\Hook::filter('cms.head', '') !!}
+
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;{{ \Core\Themes\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;header&gt;
+        &lt;a href=&quot;{{ url('/') }}&quot;&gt;{{ config('app.name') }}&lt;/a&gt;
+        @menu('main-nav')         {{-- si l'extension Menus est active --}}
+        @searchBar                {{-- si l'extension Recherche est active --}}
+    &lt;/header&gt;
+
+    &lt;main&gt;
+        @yield('content')
+    &lt;/main&gt;
+
+    &lt;footer&gt;
+        {{-- Obligatoire : le JavaScript personnalisé de l'administration passe par ici --}}
+        {!! \Core\Hooks\Facades\Hook::filter('cms.footer', '') !!}
+    &lt;/footer&gt;
+
+    @stack('scripts')
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<p>Appelez toujours les filtres <code>cms.head</code> et <code>cms.footer</code> : sans eux, les balises SEO, les liens RSS, les balises <code>hreflang</code> et le code ajouté dans <em>Personnaliser apparence</em> ne s'afficheront pas.</p>
+<blockquote>
+<p>Les directives des extensions (<code>@menu</code>, <code>@searchBar</code>, <code>@renderBlock</code>…) n'existent que si l'extension est active. Si votre thème doit fonctionner sans elle, entourez l'appel d'une vérification, par exemple <code>@if (app(\Core\PluginRegistry\PluginRegistry::class)-&gt;isActive('lcmscore.menus'))</code>.</p>
+</blockquote>
+<h2 id="4-remplacer-la-vue-dune-extension"><a class="anchor" href="#4-remplacer-la-vue-dune-extension" aria-hidden="true">#</a>4. Remplacer la vue d'une extension</h2>
+<p>Quand une extension affiche <code>view('blog::public.index')</code>, Laravel cherche d'abord dans votre thème :</p>
+<pre><code class="language-text">themes/mon-theme/resources/views/plugins/blog/public/index.blade.php   ← utilisée si elle existe
+Plugins/lcmscore.blog/resources/views/public/index.blade.php           ← sinon, celle de l'extension
+</code></pre>
+<p>Règle : <code>views/plugins/&lt;namespace&gt;/&lt;même chemin que dans l'extension&gt;</code>. Le <em>namespace</em> est le préfixe avant <code>::</code> :</p>
+<table>
+<thead>
+<tr>
+<th>Extension</th>
+<th>Namespace</th>
+<th>Vues principales à remplacer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lcmscore.pages</code></td>
+<td><code>pages</code></td>
+<td><code>page.blade.php</code>, <code>templates/*.blade.php</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.blog</code></td>
+<td><code>blog</code></td>
+<td><code>public/index</code>, <code>public/show</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.commerce-lite</code></td>
+<td><code>commerce</code></td>
+<td><code>public/index</code>, <code>public/show</code>, <code>public/cart</code>, <code>public/checkout</code>, <code>public/success</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.forms</code></td>
+<td><code>forms</code></td>
+<td><code>components/render</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.search</code></td>
+<td><code>search</code></td>
+<td><code>public/index</code> (résultats), <code>components/bar</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.newsletter</code></td>
+<td><code>newsletter</code></td>
+<td><code>components/form</code>, <code>public/confirmed</code>, <code>public/unsubscribed</code>, <code>emails/confirmation</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.i18n</code></td>
+<td><code>i18n</code></td>
+<td><code>components/switcher</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.blocks</code></td>
+<td><code>blocks</code></td>
+<td><code>types/hero</code>, <code>types/faq</code>, <code>types/cta</code>, <code>types/features</code>, <code>types/pricing</code>, <code>types/testimonials</code>, <code>types/custom_html</code></td>
+</tr>
+</tbody>
+</table>
+<p>Pour connaître le chemin exact, ouvrez le dossier <code>resources/views/</code> de l'extension et recopiez le même chemin.</p>
+<p>Exemple : remplacer la page d'une extension Pages (<code>views/plugins/pages/page.blade.php</code>) :</p>
+<pre><code class="language-blade">@extends('theme::layouts.app')
+
+@section('title', $page-&gt;title)
+
+@section('content')
+    &lt;article&gt;
+        &lt;h1&gt;{{ $page-&gt;title }}&lt;/h1&gt;
+        @safeHtml($page-&gt;content)
+    &lt;/article&gt;
+@endsection
+</code></pre>
+<p>Les variables disponibles (<code>$page</code>, <code>$posts</code>, <code>$product</code>…) sont celles que le contrôleur de l'extension passe à sa vue d'origine : ouvrez la vue d'origine pour les voir.</p>
+<p>Vous pouvez aussi remplacer :</p>
+<ul>
+<li>la <strong>page d'accueil</strong> (<code>/</code>) avec <code>views/welcome.blade.php</code> ;</li>
+<li>les vues d'un paquet Laravel avec <code>views/vendor/&lt;namespace&gt;/…</code>.</li>
+</ul>
+<h2 id="5-afficher-le-contenu-en-sécurité"><a class="anchor" href="#5-afficher-le-contenu-en-sécurité" aria-hidden="true">#</a>5. Afficher le contenu en sécurité</h2>
+<p>Le contenu vient des utilisateurs de l'administration : traitez-le comme non fiable.</p>
+<table>
+<thead>
+<tr>
+<th>À afficher</th>
+<th>Écrivez</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Du texte</td>
+<td><code>{{ $texte }}</code></td>
+</tr>
+<tr>
+<td>Du contenu riche (article, page)</td>
+<td><code>@safeHtml($html)</code></td>
+</tr>
+<tr>
+<td>Un bloc HTML libre</td>
+<td><code>@safeCustomHtml($html)</code></td>
+</tr>
+<tr>
+<td>Une URL saisie</td>
+<td><code>href=&quot;@safeUrl($url)&quot;</code></td>
+</tr>
+</tbody>
+</table>
+<p>N'utilisez jamais <code>{!! $contenu !!}</code> sur du contenu saisi. Les seules exceptions sont les filtres <code>cms.head</code> et <code>cms.footer</code>, qui renvoient du HTML produit par le CMS.</p>
+<h2 id="6-les-assets-css-js-images"><a class="anchor" href="#6-les-assets-css-js-images" aria-hidden="true">#</a>6. Les assets (CSS, JS, images)</h2>
+<ul>
+<li>Placez-les dans <code>resources/assets/</code> (ou <code>assets/</code>).</li>
+<li>Ils sont copiés dans <code>public/vendor/themes/&lt;id&gt;/</code> quand le thème est activé, ou avec <code>php artisan cms:theme:publish-assets mon-theme --force</code>.</li>
+<li>Pendant le développement, <code>--symlink</code> crée un lien au lieu d'une copie : vos modifications sont visibles immédiatement.</li>
+<li>Dans les vues : <code>{{ \Core\Themes\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}</code>.</li>
+</ul>
+<p>Les fichiers d'un thème sont du CSS et du JavaScript simples : aucune compilation n'est nécessaire. Si vous utilisez un outil de build (Sass, Tailwind…), compilez vers <code>resources/assets/</code> et publiez le résultat.</p>
+<h2 id="7-thème-enfant"><a class="anchor" href="#7-thème-enfant" aria-hidden="true">#</a>7. Thème enfant</h2>
+<p>Pour modifier un thème existant sans le toucher, créez un thème enfant :</p>
+<pre><code class="language-json">{
+    &quot;id&quot;: &quot;lumina-perso&quot;,
+    &quot;name&quot;: &quot;Lumina personnalisé&quot;,
+    &quot;version&quot;: &quot;1.0.0&quot;,
+    &quot;parent&quot;: &quot;lumina-lifestyle&quot;
+}
+</code></pre>
+<p>Le thème enfant ne contient que les vues qu'il modifie. Pour toutes les autres, c'est le parent qui est utilisé. Les assets ne sont pas hérités : référencez ceux du parent avec <code>ThemeAssetManager::url('lumina-lifestyle', …)</code>.</p>
+<h2 id="8-les-réglages-du-thème"><a class="anchor" href="#8-les-réglages-du-thème" aria-hidden="true">#</a>8. Les réglages du thème</h2>
+<p>Les <code>settings</code> de <code>theme.json</code> sont copiés en base quand le thème est activé. Dans une vue :</p>
+<pre><code class="language-blade">@php($settings = app(\Core\Themes\ThemeManager::class)-&gt;getSettings('mon-theme'))
+&lt;body style=&quot;--primary: {{ $settings['primary_color'] ?? '#2563eb' }}&quot;&gt;
+</code></pre>
+<p>Pour des réglages modifiables par l'administrateur sans code, utilisez <em>Apparence → Personnaliser apparence</em> (CSS, JavaScript et balises <code>&lt;head&gt;</code> personnalisés).</p>
+<h2 id="9-activer-et-tester"><a class="anchor" href="#9-activer-et-tester" aria-hidden="true">#</a>9. Activer et tester</h2>
+<pre><code class="language-bash">php artisan cms:theme:list                    # votre thème doit apparaître
+php artisan cms:theme:activate mon-theme      # active et publie les assets
+php artisan view:clear                        # si une ancienne vue reste en cache
+</code></pre>
+<p>Ou depuis <em>Apparence → Gestion des Thèmes</em>. Vérifiez au moins : la page d'accueil, une page, le blog, la boutique, le formulaire de contact, la recherche et l'affichage sur mobile.</p>
+<h2 id="10-distribuer-votre-thème"><a class="anchor" href="#10-distribuer-votre-thème" aria-hidden="true">#</a>10. Distribuer votre thème</h2>
+<p>Créez une archive ZIP du dossier du thème (avec <code>theme.json</code>) et importez-la depuis <em>Gestion des Thèmes → Importer un thème (.zip)</em> (Super Administrateur). Comme pour les extensions, les archives contenant des fichiers exécutables (<code>.exe</code>, <code>.sh</code>, <code>.phar</code>, <code>.phtml</code>…) ou des chemins qui sortent du dossier sont refusées.</p>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/creer-un-theme.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

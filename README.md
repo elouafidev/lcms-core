@@ -127,7 +127,7 @@ flowchart TD
 | [`lcmscore.seo`](Plugins/lcmscore.seo) | Balises méta, OpenGraph, Twitter Cards et liens canoniques. | Filtre `cms.head` |
 | [`lcmscore.blocks`](Plugins/lcmscore.blocks) | Blocs de contenu modulaires éditables (Hero, Valeurs, Témoignages, HTML libre). | `@renderBlock('slug')` |
 | [`lcmscore.forms`](Plugins/lcmscore.forms) | Formulaires interactifs personnalisables avec champs dynamiques, protection honeypot et notification email. | `@renderForm('slug')` |
-| [`lcmscore.blog`](Plugins/lcmscore.blog) | Moteur de blog/magazine complet avec catégories, étiquettes, temps de lecture estimé et flux RSS 2.0 (`/rss.xml`). | Routes `/blog`, `/rss.xml` |
+| [`lcmscore.blog`](Plugins/lcmscore.blog) | Moteur de blog/magazine complet avec catégories, étiquettes, temps de lecture estimé et flux RSS 2.0 (`/blog/feed.xml`). | Routes `/blog`, `/blog/feed.xml` |
 | [`lcmscore.commerce-lite`](Plugins/lcmscore.commerce-lite) | Boutique artisanale légère, calculs monétaires stricts en centimes, panier d'achat en session et suivi des commandes. | `@cartButton`, `@price(cents)` |
 | [`lcmscore.i18n`](Plugins/lcmscore.i18n) | Multilinguisme avancé, dictionnaire de langues, détection automatique et sélecteur interactif. | `@langSwitcher`, hreflang |
 | [`lcmscore.search`](Plugins/lcmscore.search) | Moteur de recherche unifié indexant pages, articles et produits avec surbrillance des termes. | `@searchBar`, route `/search` |
@@ -470,19 +470,20 @@ La couverture de code (`php artisan test --coverage`, avec Xdebug ou PCOV) porte
 
 ## 📚 Documentation Technique
 
-L'ensemble de la documentation technique est centralisé dans le dossier [`docs/`](docs/) (voir également le sommaire Markdown [`docs/README.md`](docs/README.md)) :
+La documentation complète est dans le dossier [`docs/`](docs/README.md), lisible directement sur GitHub. Le même contenu est publié en HTML (`docs/index.html`, pour GitHub Pages).
 
-- 🌐 **[Portail de Documentation Technique Complète (docs/index.html)](docs/index.html)** :
-  - **🚀 Installation & Démarrage Rapide :** Déploiement Packagist via `composer create-project`, configuration `.env`, gestion du compte Super Administrateur.
-  - **🏛️ Architecture Globale :** Philosophie Lean Core, Contrats Publics Stricts, ordonnancement topologique (Kahn), Bus de Hooks et Mode de Secours.
-  - **🧩 Guide de Création de Plugins :** Anatomie, manifeste `plugin.json`, gestion des dépendances Composer (`requirements.composer`), migrations isolées, seeders automatiques et publication d'assets.
-  - **🎨 Moteur de Thèmes & Personnalisation :** Système de présentation autonome, surcharge hiérarchique des vues Blade (*View Overriding*) et injection de CSS/JS/`<head>`.
-  - **⚙️ Paramètres, Sécurité 2FA & Maintenance :** Double authentification TOTP sans API tierce, passerelle SMTP avec tests en direct, diagnostics serveur et mode maintenance HTTP 503.
-  - **👥 Contrôle d'Accès RBAC & Utilisateurs :** Matrice de permissions catégorisée, protection des rôles système et gestion avancée des sessions distantes.
-  - **📦 Mises à Jour Core par Archive ZIP :** Moteur de déploiement sécurisé sans SSH, backups automatiques avec rétention et rollback instantané.
-  - **💻 Référence Complète des Commandes Artisan :** Tableau exhaustif des commandes CLI `cms:*`.
-- 🛠️ **[Guide de Déploiement Mutualisé & Dépannage `public_html` (docs/TROUBLESHOOTING_PUBLIC_HTML.md)](docs/TROUBLESHOOTING_PUBLIC_HTML.md)** : Guide pratique et matrice de décision pour gérer l'arborescence séparée `public_html` (cPanel, Plesk) et corriger les erreurs 404 d'assets sans compromettre l'architecture du CMS.
-- 📋 **[Index Markdown de la Documentation (docs/README.md)](docs/README.md)** : Navigation rapide et index complet de l'ensemble des guides et documents du projet.
+| Guide | Contenu |
+|---|---|
+| [Installation](docs/installation.md) | Prérequis, installation, première connexion, activation des extensions, mise en production, mise à jour, problèmes fréquents. |
+| [Fonctionnement](docs/fonctionnement.md) | Noyau, extensions et thèmes ; cycle de vie d'une extension ; dépendances ; hooks ; contrats ; résilience. |
+| [Administration](docs/administration.md) | Utiliser le panneau d'administration : extensions, thèmes, apparence, paramètres, rôles, comptes. |
+| [Extensions officielles](docs/extensions.md) | Les 15 extensions fournies : rôle, adresses, directives Blade, permissions, API REST. |
+| [Créer une extension](docs/creer-un-plugin.md) | Tutoriel complet : manifeste, provider, routes, vues, migrations, permissions, recherche, API, hooks, distribution ZIP. |
+| [Créer un thème](docs/creer-un-theme.md) | Structure, `theme.json`, mise en page, remplacement des vues d'extensions, assets, thème enfant. |
+| [Référence](docs/reference.md) | Commandes Artisan, variables `.env`, hooks, directives, middlewares, contrats, permissions. |
+| [Sécurité](docs/securite.md) | Protections intégrées, liste de contrôle de mise en ligne, mises à jour signées. |
+| [Contribuer](docs/contribuer.md) | Développer le noyau : organisation, règles, tests, CI, documentation, publication. |
+| [Hébergement mutualisé](docs/TROUBLESHOOTING_PUBLIC_HTML.md) | Installer avec un dossier `public_html` (cPanel, Plesk). |
 
 ---
 
