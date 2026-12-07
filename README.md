@@ -11,9 +11,10 @@
 <p align="center">
   <a href="https://packagist.org/packages/elouafidev/lcms-core"><img src="https://img.shields.io/packagist/v/elouafidev/lcms-core.svg?style=flat&color=2563eb&logo=packagist&logoColor=white" alt="Packagist Version"></a>
   <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
-  <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
-  <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x%20%7C%2012.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-626%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml"><img src="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
+  <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
+  <a href="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/Tests-626%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -149,8 +150,10 @@ flowchart TD
 ## 🛠️ Installation et Démarrage Rapide
 
 ### Prérequis Système
-- **PHP** : `^8.2` ou `^8.3` avec extensions `mbstring`, `xml`, `sqlite3`, `curl`, `zip`.
+- **PHP** : `^8.3` avec extensions `mbstring`, `xml`, `sqlite3`, `pdo_sqlite`, `curl`, `zip`, `intl`, `gd`, `fileinfo`.
+- **Laravel** : `13.x` (installé par Composer).
 - **Composer** : `2.x`.
+- **Node.js** : `^20.19` ou `>=22.12` (exigé par Vite 8 pour le build des assets).
 - **Base de données** : SQLite (par défaut pour le développement) ou PostgreSQL / MySQL / MariaDB.
 
 ### Option 1 : Créer un projet via Composer (Packagist)
@@ -434,21 +437,34 @@ Le projet applique les principes de défense en profondeur documentés dans nos 
 
 ## 🧪 Assurance Qualité & Tests
 
-Le projet est couvert par une suite rigoureuse de **425 tests automatisés** (**2 802 assertions**) sans aucun contournement :
+Le projet est couvert par une suite de **626 tests automatisés** (Unit, Feature, Architecture), sans test ignoré :
 
 ```bash
 # Exécuter l'intégralité de la suite de tests
-php artisan test
+composer test
 
-# Lancer l'analyse statique au niveau maximal (Niveau 8)
-php vendor/bin/phpstan analyse --level=8
+# Analyse statique PHPStan (niveau 8) sur Core, Plugins, bootstrap et config
+composer run analyse
 
 # Vérifier la conformité du style de code
-php vendor/bin/pint --test
+composer run lint
 
 # Formater automatiquement le code selon les standards Laravel
-php vendor/bin/pint
+composer run format
+
+# Rechercher les vulnérabilités connues dans les dépendances
+composer audit
 ```
+
+### Intégration continue
+
+Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) s'exécute à chaque push sur `main` et sur chaque pull request :
+
+- **Qualité :** `composer validate --strict`, Pint, PHPStan niveau 8 et `composer audit` ;
+- **Tests :** suite complète sous PHP 8.3 (SQLite en mémoire, aucun `.env` requis) ;
+- **Assets :** installation npm et `vite build` sous Node 22.
+
+La couverture de code (`php artisan test --coverage`, avec Xdebug ou PCOV) porte sur le code PHP de `Core/` et `Plugins/`, hors vues, routes et migrations (bloc `<source>` de `phpunit.xml`).
 
 ---
 
