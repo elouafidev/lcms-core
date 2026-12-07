@@ -24,7 +24,7 @@ Route::middleware(['web'])->group(function (): void {
 
     // Tunnel de commande (Checkout)
     Route::get('/checkout', [PublicCheckoutController::class, 'index'])->name('commerce.checkout');
-    Route::post('/checkout', [PublicCheckoutController::class, 'process'])->name('commerce.checkout.process');
+    Route::post('/checkout', [PublicCheckoutController::class, 'process'])->middleware('throttle:cms-checkout')->name('commerce.checkout.process');
     Route::get('/checkout/success/{order_number}', [PublicCheckoutController::class, 'success'])->name('commerce.checkout.success');
 });
 

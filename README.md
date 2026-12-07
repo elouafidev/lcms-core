@@ -13,7 +13,7 @@
   <a href="https://github.com/elouafidev/lcms-core/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat" alt="Version 2.0.0"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x%20%7C%2012.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-616%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Tests-626%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -422,6 +422,9 @@ Le projet applique les principes de défense en profondeur documentés dans nos 
 
 - **Prévention du Zip Slip & Attaques de Décompression :** `PluginZipInstaller` contrôle chaque segment de chemin (`..`, séparateurs de lecteur, barres obliques absolues) et refuse catégoriquement l'extraction hors du bac à sable temporaire. Le nombre d'entrées et la taille décompressée sont plafonnés (`CMS_PLUGINS_ZIP_MAX_ENTRIES`, `CMS_PLUGINS_ZIP_MAX_BYTES`, 5 000 entrées et 100 Mio par défaut), et le bac à sable est créé en `0700`.
 - **Cycle de vie tout-ou-rien :** une installation dont une migration échoue est entièrement annulée (migrations déjà appliquées revenues en arrière, enregistrement supprimé). Une extension dont un provider est introuvable n'est pas activée ; au démarrage, elle est mise en quarantaine au lieu d'être ignorée silencieusement. Réimporter un ZIP par-dessus une extension installée applique ses nouvelles migrations et, si elle est active, son nouveau manifeste et ses permissions.
+- **Limitation de débit :** le Core fournit des limiteurs nommés que les extensions appliquent avec `throttle:<nom>` : `cms-api` (API REST, par jeton ou par IP), `cms-submit` (formulaires, newsletter), `cms-search` (recherche) et `cms-checkout` (validation de commande). Les plafonds sont réglables par minute (`CMS_RATE_LIMIT_*`, 60/10/60/10 par défaut). Au-delà, la réponse est `429`.
+- **Jetons d'API :** uniquement dans l'en-tête `Authorization: Bearer <jeton>`. Une requête qui passe `?api_token=` est refusée (`400`), car l'URL fuit dans les journaux, l'historique et le Referer.
+- **Pas de survente :** la commande verrouille les produits du panier (`SELECT … FOR UPDATE`), revérifie leur disponibilité et leur stock, recalcule le total à partir des prix en base et décrémente le stock de façon conditionnelle. En cas de stock insuffisant, rien n'est écrit et le client revient à son panier avec un message.
 - **Filtrage des Fichiers Exécutables :** Interdiction stricte de toute extension potentiellement dangereuse (`.exe`, `.sh`, `.bat`, `.cmd`, `.phar`, `.phtml`, etc.) dans les archives téléversées.
 - **Protection Anti-Traversal sur les Manifestes :** Les chemins de routes et d'autoloading déclarés dans `plugin.json` sont inspectés par `ManifestValidator` pour bloquer les tentatives de saut de répertoire.
 - **Isolation d'Exécution :** L'enregistrement des `ServiceProvider` des plugins est encapsulé dans une frontière de capture de fautes ; tout crash est capturé et le composant incriminé est consigné en quarantaine.

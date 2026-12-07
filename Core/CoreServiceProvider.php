@@ -128,6 +128,9 @@ class CoreServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(base_path('database/migrations'));
 
+        // Named limiters used by plugins via throttle:<name> (P9-T10 / ADR-0014).
+        Http\RateLimiting\CmsRateLimiters::register();
+
         $viewsPath = __DIR__.'/resources/views';
         if (is_dir($viewsPath)) {
             $this->loadViewsFrom($viewsPath, 'core');

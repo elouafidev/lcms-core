@@ -25,6 +25,14 @@ return [
         ],
     ],
 
+    // Named rate limiters offered to plugins (requests per minute, P9-T10 / ADR-0014).
+    'rate_limits' => [
+        'cms-api' => (int) env('CMS_RATE_LIMIT_API', 60),
+        'cms-submit' => (int) env('CMS_RATE_LIMIT_SUBMIT', 10),
+        'cms-search' => (int) env('CMS_RATE_LIMIT_SEARCH', 60),
+        'cms-checkout' => (int) env('CMS_RATE_LIMIT_CHECKOUT', 10),
+    ],
+
     'themes' => [
         'path' => env('CMS_THEMES_PATH', base_path('themes')),
     ],

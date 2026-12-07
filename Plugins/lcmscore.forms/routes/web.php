@@ -8,7 +8,7 @@ use Plugins\Forms\Http\Controllers\AdminSubmissionController;
 use Plugins\Forms\Http\Controllers\PublicFormSubmitController;
 
 // Public form submission endpoint
-Route::middleware('web')->post('/forms/{slug}/submit', [PublicFormSubmitController::class, 'submit'])->name('forms.submit');
+Route::middleware(['web', 'throttle:cms-submit'])->post('/forms/{slug}/submit', [PublicFormSubmitController::class, 'submit'])->name('forms.submit');
 
 // Admin forms & submissions management
 Route::middleware(['web', 'auth', 'admin.access'])->prefix('admin/forms')->group(function (): void {

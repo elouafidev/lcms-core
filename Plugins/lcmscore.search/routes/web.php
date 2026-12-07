@@ -7,7 +7,7 @@ use Plugins\Search\Http\Controllers\AdminSearchController;
 use Plugins\Search\Http\Controllers\PublicSearchController;
 
 // Public Search Routes
-Route::middleware(['web'])->group(function (): void {
+Route::middleware(['web', 'throttle:cms-search'])->group(function (): void {
     Route::get('/search', [PublicSearchController::class, 'index'])->name('search.index');
     Route::get('/search/live', [PublicSearchController::class, 'live'])->name('search.live');
 });
