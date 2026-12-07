@@ -17,8 +17,16 @@
     </testsuites>
     <source>
         <include>
-            <directory>app</directory>
+            <directory suffix=".php">Core</directory>
+            <directory suffix=".php">Plugins</directory>
         </include>
+        <exclude>
+            <directory>Core/resources</directory>
+            <directory>Core/routes</directory>
+            <directory>Plugins/*/resources</directory>
+            <directory>Plugins/*/routes</directory>
+            <directory>Plugins/*/database</directory>
+        </exclude>
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>

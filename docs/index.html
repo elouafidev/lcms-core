@@ -94,7 +94,7 @@
             <div class="flex items-center gap-4">
                 <div class="hidden sm:flex items-center gap-2 text-xs text-slate-400 bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-lg">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>v2.0.0 • Laravel 11/12/13 • 425 Tests (100%)</span>
+                    <span>v2.0.0 • Laravel 13 • PHP 8.3+ • 626 Tests</span>
                 </div>
                 <a href="https://github.com/elouafidev/lcms-core" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white transition-all shadow-sm">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -199,7 +199,7 @@
                     LCMS Core — Documentation Technique
                 </h1>
                 <p class="text-lg text-slate-300 leading-relaxed">
-                    <strong>LCMS Core</strong> est un système de gestion de contenu fondé sur Laravel 11/12 conçu selon le paradigme <strong>Plugin-First</strong>.
+                    <strong>LCMS Core</strong> est un système de gestion de contenu fondé sur Laravel 13 conçu selon le paradigme <strong>Plugin-First</strong>.
                     Le noyau n'héberge aucune logique métier : l'intégralité des fonctionnalités éditoriales (pages, navigation, médiathèque, méta-tags SEO) est portée par des extensions autonomes régies par des contrats publics et un ordonnancement topologique strict.
                 </p>
 
@@ -271,7 +271,7 @@ php artisan serve</code></pre>
                 <div class="grid sm:grid-cols-3 gap-4 text-xs">
                     <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
                         <span class="text-blue-400 font-bold block mb-1">Moteur PHP</span>
-                        <span class="text-slate-300">PHP 8.2 ou 8.3 avec extensions <code>sqlite3</code>, <code>zip</code>, <code>curl</code>, <code>mbstring</code>.</span>
+                        <span class="text-slate-300">PHP 8.3 ou supérieur avec extensions <code>sqlite3</code>, <code>pdo_sqlite</code>, <code>zip</code>, <code>curl</code>, <code>mbstring</code>, <code>intl</code>, <code>gd</code>.</span>
                     </div>
                     <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
                         <span class="text-blue-400 font-bold block mb-1">Gestionnaire Composer</span>
@@ -554,7 +554,7 @@ Hook::addAction('cms.page.published', function ($page) {
         "email": "dev@mon-domaine.com"
     },
     "compatibility": {
-        "php": "^8.2",
+        "php": "^8.3",
         "lcms": "^2.0"
     },
     "autoload": {

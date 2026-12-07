@@ -139,12 +139,15 @@ php artisan cms:recovery:disable-2fa admin@lcms.local
 Avant toute livraison ou validation d'étape :
 
 ```bash
-# 1. Tests automatisés (425 tests, 2 802 assertions)
-php artisan test
+# 1. Tests automatisés (626 tests)
+composer test
 
 # 2. Analyse statique (Niveau 8 strict)
-php vendor/bin/phpstan analyse --level=8 --memory-limit=512M
+composer run analyse
 
 # 3. Validation du style de code Laravel
-php vendor/bin/pint --test
+composer run lint
+
+# 4. Vulnérabilités connues des dépendances
+composer audit
 ```
