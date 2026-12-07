@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands;
 
-use Core\Lifecycle\PluginSeederManager;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\Database\PluginSeederManager;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Console\Command;
 use Throwable;
 

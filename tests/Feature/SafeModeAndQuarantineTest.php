@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use Core\Lifecycle\PluginState;
-use Core\Models\User;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\Models\PluginRecord;
-use Core\PluginRegistry\PluginRegistry;
-use Core\Recovery\Models\PluginErrorRecord;
-use Core\Recovery\PluginQuarantineHandler;
-use Core\Recovery\SafeModeManager;
+use Core\Auth\Models\User;
+use Core\Plugin\Models\PluginErrorRecord;
+use Core\Plugin\Models\PluginRecord;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
+use Core\Plugin\PluginState;
+use Core\Plugin\Recovery\PluginQuarantineHandler;
+use Core\Plugin\Recovery\SafeModeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;

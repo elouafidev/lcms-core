@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Core\Console\Commands;
 
 use Core\Console\Commands\Concerns\AuditsCliActions;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Console\Command;
 use Throwable;
 

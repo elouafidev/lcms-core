@@ -250,7 +250,7 @@
 </tr>
 <tr>
 <td><code>CMS_VERSION</code></td>
-<td><code>2.0.0</code></td>
+<td><code>2.1.0</code></td>
 <td>Version du noyau (ne la modifiez pas à la main).</td>
 </tr>
 </tbody>
@@ -479,6 +479,55 @@ $hooks-&gt;addSubscriber(new MonAbonne());        // HookSubscriberInterface
 </tr>
 </tbody>
 </table>
+<h2 id="anciens-noms-de-classes-21"><a class="anchor" href="#anciens-noms-de-classes-21" aria-hidden="true">#</a>Anciens noms de classes (2.1)</h2>
+<p>La version 2.1 range le noyau par module. Les classes ci-dessous ont changé de namespace, mais leur ancien nom reste utilisable jusqu'à la 3.0. L'ancien et le nouveau nom désignent la même classe et, dans le conteneur, la même instance. Utilisez le nouveau nom dans le code neuf.</p>
+<table>
+<thead>
+<tr>
+<th>Ancien nom</th>
+<th>Nouveau nom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Core\PluginManager\PluginManager</code></td>
+<td><code>Core\Plugin\PluginManager</code></td>
+</tr>
+<tr>
+<td><code>Core\PluginRegistry\PluginRegistry</code></td>
+<td><code>Core\Plugin\PluginRegistry</code></td>
+</tr>
+<tr>
+<td><code>Core\Assets\PluginAssetManager</code></td>
+<td><code>Core\Plugin\Assets\PluginAssetManager</code></td>
+</tr>
+<tr>
+<td><code>Core\Recovery\SafeModeManager</code></td>
+<td><code>Core\Plugin\Recovery\SafeModeManager</code></td>
+</tr>
+<tr>
+<td><code>Core\Themes\ThemeManager</code></td>
+<td><code>Core\Theme\ThemeManager</code></td>
+</tr>
+<tr>
+<td><code>Core\Themes\ThemeAssetManager</code></td>
+<td><code>Core\Theme\Assets\ThemeAssetManager</code></td>
+</tr>
+<tr>
+<td><code>Core\RBAC\Middleware\EnsureAdminAccess</code>, <code>EnsureUserHasPermission</code>, <code>EnsureUserIsSuperAdmin</code>, <code>ProtectAdminArea</code></td>
+<td><code>Core\Http\Middleware\…</code> (même nom de classe)</td>
+</tr>
+<tr>
+<td><code>Core\Settings\Middleware\CheckMaintenanceMode</code></td>
+<td><code>Core\Http\Middleware\CheckMaintenanceMode</code></td>
+</tr>
+<tr>
+<td><code>Core\Models\User</code></td>
+<td><code>Core\Auth\Models\User</code></td>
+</tr>
+</tbody>
+</table>
+<p>Les autres classes déplacées sont internes au noyau et n'ont pas d'ancien nom. Une analyse statique externe, comme PHPStan, ne voit pas ces alias : utilisez les nouveaux noms dans vos extensions.</p>
 <h2 id="états-dune-extension"><a class="anchor" href="#états-dune-extension" aria-hidden="true">#</a>États d'une extension</h2>
 <p><code>AVAILABLE</code> (sur disque) → <code>INSTALLED</code> (tables créées) → <code>ACTIVE</code> (code chargé) ⇄ <code>DISABLED</code> (arrêtée, données conservées). <code>ERROR</code> : plantage au démarrage, extension en quarantaine. Voir <a href="fonctionnement.html#le-cycle-de-vie-dune-extension">Fonctionnement</a>.</p>
 <h2 id="permissions-du-noyau"><a class="anchor" href="#permissions-du-noyau" aria-hidden="true">#</a>Permissions du noyau</h2>

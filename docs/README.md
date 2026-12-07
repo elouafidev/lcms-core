@@ -36,7 +36,7 @@ php artisan serve
 
 Ouvrez ensuite <http://localhost:8000/admin> et connectez-vous avec `admin@lcms.local` / `Password123!`. Changez ce mot de passe immédiatement.
 
-## Ce que contient la version 2.0
+## Ce que contient la version 2.1
 
 - **Extensions isolées** : chaque extension a son manifeste `plugin.json`, ses routes, ses vues, ses tables et ses permissions. Seules les extensions actives sont chargées.
 - **Installation fiable** : versions et dépendances vérifiées avant toute installation ; une installation qui échoue est entièrement annulée ; une extension défaillante est mise en quarantaine sans faire tomber le site.
@@ -45,7 +45,8 @@ Ouvrez ensuite <http://localhost:8000/admin> et connectez-vous avec `admin@lcms.
 - **Sécurité** : contenu HTML assaini contre le XSS, limitation de débit sur les formulaires, la recherche, l'API et la commande, jetons d'API uniquement dans l'en-tête `Authorization`.
 - **Mises à jour du noyau signées** : paquets ZIP signés (Ed25519), sauvegarde et retour arrière automatiques.
 - **Récupération d'urgence** : mode de secours qui désactive toutes les extensions en une commande.
-- **Qualité** : 626 tests automatisés, PHPStan niveau 8, intégration continue GitHub Actions.
+- **Noyau organisé par module** (nouveau en 2.1) : un dossier par responsabilité, comme `Plugin/`, `Theme/` ou `RBAC/`. Les anciens noms de classes restent utilisables jusqu'à la 3.0 (voir [Référence](reference.md#anciens-noms-de-classes-21)).
+- **Qualité** : 632 tests automatisés, PHPStan niveau 8, intégration continue GitHub Actions.
 
 ## Versions requises
 

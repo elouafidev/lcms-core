@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Core\Http\Controllers\Admin;
 
-use Core\Security\Audit\AuditLogger;
-use Core\Themes\ThemeDiscovery;
-use Core\Themes\ThemeManager;
-use Core\Themes\ThemeZipInstaller;
+use Core\Audit\AuditLogger;
+use Core\Theme\Discovery\ThemeDiscovery;
+use Core\Theme\Installer\ThemeZipInstaller;
+use Core\Theme\ThemeManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Themes;
 
-use Core\Models\User;
+use Core\Audit\Models\AuditLog;
+use Core\Auth\Models\User;
 use Core\RBAC\Models\Permission;
 use Core\RBAC\Models\Role;
-use Core\Security\Audit\Models\AuditLog;
 use Core\Settings\SettingManager;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use Core\Contracts\PluginManifestInterface;
-use Core\PluginDiscovery\DTO\PluginManifest;
-use Core\PluginDiscovery\Exceptions\InvalidManifestException;
-use Core\PluginDiscovery\ManifestValidator;
+use Core\Plugin\Discovery\ManifestValidator;
+use Core\Plugin\Discovery\PluginManifest;
+use Core\Plugin\Exceptions\InvalidManifestException;
 use Tests\TestCase;
 
 class ManifestValidatorTest extends TestCase

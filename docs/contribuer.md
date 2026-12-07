@@ -18,21 +18,23 @@ Outils : PHP 8.3+, Composer 2, Node.js 20.19+ ou 22.12+, Git.
 ```text
 Core/                 Le noyau (namespace Core\)
 ├── Contracts/        Contrats publics : la seule partie dont les extensions dépendent
-├── PluginDiscovery/  Lecture et validation des plugin.json, import ZIP
-├── PluginManager/    Installation, activation, désactivation, démarrage
-├── PluginRegistry/   État des extensions en base
-├── DependencyResolver/ Ordre de démarrage et vérification des versions
-├── Lifecycle/        Migrations et seeders des extensions
+├── Plugin/           Moteur d'extensions : découverte, dépendances, import ZIP,
+│                     migrations, assets, permissions, cycle de vie, mode de secours
+├── Theme/            Moteur de thèmes : découverte, import ZIP, assets, surcharge des vues
 ├── Hooks/            Actions et filtres
-├── Themes/           Découverte, activation et surcharge des vues
-├── RBAC/ Security/   Rôles, permissions, 2FA, assainissement, audit
-├── Settings/         Paramètres du site, SMTP, maintenance
-├── Updater/          Mises à jour signées du noyau
-├── Recovery/         Mode de secours et quarantaine
 ├── Admin/            Menu d'administration
+├── Content/          Fournisseurs de contenu et assainissement HTML
+├── Auth/             Compte utilisateur et double authentification
+├── RBAC/             Rôles, permissions, règle du Super Administrateur
+├── Settings/         Paramètres du site
+├── Audit/            Journal d'audit
+├── System/           Stockage public, caches, test SMTP
+├── Updater/          Mises à jour signées du noyau
 ├── Http/             Contrôleurs, middlewares, limiteurs de débit
+├── Console/          Commandes Artisan
 ├── resources/        Vues et assets de l'administration
-└── routes/           Routes du noyau (web, admin, console)
+├── routes/           Routes du noyau (web, admin, console)
+└── Support/          Outils techniques, anciens noms de classes (Compat/)
 Plugins/              Les 15 extensions officielles (une par dossier)
 themes/               Les thèmes livrés
 config/cms.php        Configuration du CMS
@@ -40,6 +42,8 @@ database/             Migrations et seeders du noyau
 tests/                Unit, Feature, Architecture
 docs/                 Cette documentation
 ```
+
+`Core/` suit une règle simple. `Http/`, `Console/`, `resources/` et `routes/` relient le noyau à Laravel. Chaque autre dossier est un module, qui ne dépend jamais de ces quatre-là. Une nouvelle classe va à la racine de son module ou dans le sous-dossier de la partie qu'elle sert. Il n'y a ni dossier `Services/` ni dossier `DTO/`, et tous les middlewares sont dans `Http/Middleware/`. Le test `tests/Architecture/CoreStructureTest.php` vérifie ces règles.
 
 ## Les règles du projet
 
@@ -55,7 +59,7 @@ docs/                 Cette documentation
 ## Vérifier avant de proposer un changement
 
 ```bash
-composer test            # 626 tests (Unit, Feature, Architecture)
+composer test            # 632 tests (Unit, Feature, Architecture)
 composer run analyse     # PHPStan niveau 8, 0 erreur attendue
 composer run lint        # style Laravel Pint (composer run format pour corriger)
 composer audit           # aucune vulnérabilité connue dans les dépendances

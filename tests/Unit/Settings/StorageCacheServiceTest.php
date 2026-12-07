@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Settings;
 
-use Core\Settings\Services\StorageCacheService;
+use Core\System\StorageCacheService;
 use Tests\TestCase;
 
 class StorageCacheServiceTest extends TestCase

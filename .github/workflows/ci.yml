@@ -45,6 +45,9 @@ jobs:
       - name: Installer les dépendances
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      - name: Autoload PSR-4 strict (namespace conforme au chemin)
+        run: composer dump-autoload --optimize --strict-psr
+
       - name: Style (Pint)
         run: composer run lint
 

@@ -305,7 +305,7 @@ Pour assainir à l'enregistrement, injectez `Core\Contracts\ContentSanitizerInte
 Placez vos fichiers dans `resources/assets/`. Ils sont copiés dans `public/vendor/plugins/acme.notes/` à l'activation (ou avec `php artisan cms:plugin:publish-assets acme.notes`). Dans une vue :
 
 ```blade
-<link rel="stylesheet" href="{{ \Core\Assets\PluginAssetManager::url('acme.notes', 'css/notes.css') }}">
+<link rel="stylesheet" href="{{ \Core\Plugin\Assets\PluginAssetManager::url('acme.notes', 'css/notes.css') }}">
 ```
 
 ## 8. Proposer du contenu à la recherche et à l'API

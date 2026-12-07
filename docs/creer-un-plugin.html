@@ -390,7 +390,7 @@ class NoteController extends Controller
 <p>Pour assainir à l'enregistrement, injectez <code>Core\Contracts\ContentSanitizerInterface</code> dans votre contrôleur et appelez <code>sanitizeRichText($html)</code>.</p>
 <h2 id="7-les-assets-css-js-images"><a class="anchor" href="#7-les-assets-css-js-images" aria-hidden="true">#</a>7. Les assets (CSS, JS, images)</h2>
 <p>Placez vos fichiers dans <code>resources/assets/</code>. Ils sont copiés dans <code>public/vendor/plugins/acme.notes/</code> à l'activation (ou avec <code>php artisan cms:plugin:publish-assets acme.notes</code>). Dans une vue :</p>
-<pre><code class="language-blade">&lt;link rel=&quot;stylesheet&quot; href=&quot;{{ \Core\Assets\PluginAssetManager::url('acme.notes', 'css/notes.css') }}&quot;&gt;
+<pre><code class="language-blade">&lt;link rel=&quot;stylesheet&quot; href=&quot;{{ \Core\Plugin\Assets\PluginAssetManager::url('acme.notes', 'css/notes.css') }}&quot;&gt;
 </code></pre>
 <h2 id="8-proposer-du-contenu-à-la-recherche-et-à-lapi"><a class="anchor" href="#8-proposer-du-contenu-à-la-recherche-et-à-lapi" aria-hidden="true">#</a>8. Proposer du contenu à la recherche et à l'API</h2>
 <p>Votre extension peut apparaître dans la recherche du site et dans l'API REST, sans que ces extensions vous connaissent. Implémentez les contrats du noyau :</p>

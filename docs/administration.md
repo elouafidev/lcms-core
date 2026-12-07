@@ -70,6 +70,8 @@ Sans modifier les fichiers du thème, vous pouvez ajouter :
 
 Affiche la version installée et l'historique. Un Super Administrateur peut y envoyer un **paquet de mise à jour signé**. Voir [Sécurité](securite.md#mises-à-jour-du-noyau-signées).
 
+> **Passage à la 2.1.** La version 2.1.0 déplace des fichiers du noyau et modifie `bootstrap/` et `config/auth.php`. Un paquet ZIP ne sait ni supprimer des fichiers ni toucher à ces dossiers : installez donc cette version par Git et Composer (`git pull`, puis `composer install`, puis `php artisan optimize:clear`), pas depuis cette page.
+
 ### Gestion des rôles
 
 Un rôle est un ensemble de permissions. Quatre rôles sont créés à l'installation :

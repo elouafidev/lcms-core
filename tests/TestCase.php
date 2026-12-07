@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use Core\Models\User;
+use Core\Auth\Models\User;
 use Core\RBAC\Models\Role;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 

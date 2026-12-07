@@ -6,7 +6,7 @@ namespace Plugins\Seo\Providers;
 
 use Core\Admin\NavigationRegistry;
 use Core\Hooks\HookManager;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Support\ServiceProvider;
 use Plugins\Seo\Services\SeoMetaManager;
 use Plugins\Seo\Subscribers\SeoHookSubscriber;

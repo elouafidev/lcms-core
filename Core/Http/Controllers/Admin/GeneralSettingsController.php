@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Core\Http\Controllers\Admin;
 
+use Core\Audit\AuditLogger;
+use Core\Auth\Models\User;
+use Core\Auth\TwoFactor\RecoveryCodeService;
+use Core\Auth\TwoFactor\TotpService;
 use Core\Http\Controllers\Controller;
-use Core\Models\User;
-use Core\Security\Audit\AuditLogger;
-use Core\Security\Services\RecoveryCodeService;
-use Core\Security\Services\TotpService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

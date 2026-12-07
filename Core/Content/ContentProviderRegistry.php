@@ -7,7 +7,7 @@ namespace Core\Content;
 use Core\Contracts\ContentProviderRegistryInterface;
 use Core\Contracts\HeadlessContentProviderInterface;
 use Core\Contracts\SearchableProviderInterface;
-use Core\PluginRegistry\PluginRegistry;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 

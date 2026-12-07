@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Blog\Models;
 
 use Carbon\CarbonInterface;
-use Core\Models\User;
+use Core\Auth\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;

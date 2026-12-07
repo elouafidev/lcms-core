@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Core\CoreServiceProvider;
+use Core\Http\Middleware\CheckMaintenanceMode;
+use Core\Http\Middleware\EnsureAdminAccess;
+use Core\Http\Middleware\EnsureUserHasPermission;
+use Core\Http\Middleware\EnsureUserIsSuperAdmin;
+use Core\Http\Middleware\ProtectAdminArea;
 use Core\Http\Middleware\SetLocale;
-use Core\RBAC\Middleware\EnsureAdminAccess;
-use Core\RBAC\Middleware\EnsureUserHasPermission;
-use Core\RBAC\Middleware\EnsureUserIsSuperAdmin;
-use Core\RBAC\Middleware\ProtectAdminArea;
-use Core\Settings\Middleware\CheckMaintenanceMode;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;

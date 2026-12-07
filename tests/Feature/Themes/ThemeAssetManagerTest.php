@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Themes;
 
-use Core\Themes\ThemeAssetManager;
-use Core\Themes\ThemeDiscovery;
-use Core\Themes\ThemeManager;
+use Core\Theme\Assets\ThemeAssetManager;
+use Core\Theme\Discovery\ThemeDiscovery;
+use Core\Theme\ThemeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;

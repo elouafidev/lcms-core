@@ -112,6 +112,9 @@
 </ul>
 <h3 id="mise-à-jour"><a class="anchor" href="#mise-à-jour" aria-hidden="true">#</a>Mise à jour</h3>
 <p>Affiche la version installée et l'historique. Un Super Administrateur peut y envoyer un <strong>paquet de mise à jour signé</strong>. Voir <a href="securite.html#mises-%C3%A0-jour-du-noyau-sign%C3%A9es">Sécurité</a>.</p>
+<blockquote>
+<p><strong>Passage à la 2.1.</strong> La version 2.1.0 déplace des fichiers du noyau et modifie <code>bootstrap/</code> et <code>config/auth.php</code>. Un paquet ZIP ne sait ni supprimer des fichiers ni toucher à ces dossiers : installez donc cette version par Git et Composer (<code>git pull</code>, puis <code>composer install</code>, puis <code>php artisan optimize:clear</code>), pas depuis cette page.</p>
+</blockquote>
 <h3 id="gestion-des-rôles"><a class="anchor" href="#gestion-des-rôles" aria-hidden="true">#</a>Gestion des rôles</h3>
 <p>Un rôle est un ensemble de permissions. Quatre rôles sont créés à l'installation :</p>
 <table>

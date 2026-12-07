@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use Core\PluginDiscovery\Autoload\PluginClassLoader;
-use Core\PluginDiscovery\DTO\DiscoveredPlugin;
-use Core\PluginDiscovery\ManifestValidator;
-use Core\PluginDiscovery\PluginDiscovery;
+use Core\Plugin\Autoload\PluginClassLoader;
+use Core\Plugin\Discovery\DiscoveredPlugin;
+use Core\Plugin\Discovery\ManifestValidator;
+use Core\Plugin\Discovery\PluginDiscovery;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use Core\Models\User;
-use Core\Security\Services\RecoveryCodeService;
-use Core\Security\Services\TotpService;
+use Core\Auth\Models\User;
+use Core\Auth\TwoFactor\RecoveryCodeService;
+use Core\Auth\TwoFactor\TotpService;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;

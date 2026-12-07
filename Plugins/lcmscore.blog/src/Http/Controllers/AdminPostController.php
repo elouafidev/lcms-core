@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Plugins\Blog\Http\Controllers;
 
 use Carbon\Carbon;
+use Core\Auth\Models\User;
 use Core\Contracts\ContentSanitizerInterface;
-use Core\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Core\Http\Controllers\Admin;
 
-use Core\Models\User;
-use Core\PluginDiscovery\PluginZipInstaller;
-use Core\PluginManager\PluginManager;
-use Core\PluginRegistry\PluginRegistry;
-use Core\Security\Audit\AuditLogger;
+use Core\Audit\AuditLogger;
+use Core\Auth\Models\User;
+use Core\Plugin\Installer\PluginZipInstaller;
+use Core\Plugin\PluginManager;
+use Core\Plugin\PluginRegistry;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Core\Console\Commands;
 
-use Core\Updater\UpdatePackageSigner;
-use Core\Updater\UpdatePackageVerifier;
+use Core\Updater\Package\UpdatePackageSigner;
+use Core\Updater\Package\UpdatePackageVerifier;
 use Illuminate\Console\Command;
 
 /**

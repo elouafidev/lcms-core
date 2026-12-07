@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Themes;
 
-use Core\PluginManager\PluginManager;
-use Core\Themes\ThemeAssetManager;
-use Core\Themes\ThemeDiscovery;
-use Core\Themes\ThemeManager;
+use Core\Plugin\PluginManager;
+use Core\Theme\Assets\ThemeAssetManager;
+use Core\Theme\Discovery\ThemeDiscovery;
+use Core\Theme\ThemeManager;
 use Database\Seeders\LuminaDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
