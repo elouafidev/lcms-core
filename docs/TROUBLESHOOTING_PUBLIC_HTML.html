@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guide de Déploiement et Résolution : Hébergement Mutualisé &amp; Dossier `public_html` — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html" aria-current="page">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Guide de Déploiement et Résolution : Hébergement Mutualisé &amp; Dossier <code>public_html</code></h1>
+<p>Ce document technique détaille la cause, les symptômes et les deux solutions d'ingénierie permettant de faire fonctionner <strong>LCMS Core</strong> (ou toute application Laravel 11 ou plus récente) sur un hébergement mutualisé (cPanel, Plesk, DirectAdmin, etc.) où la racine Web publique est configurée dans un dossier distinct nommé <code>public_html</code> (ou <code>www</code>, <code>htdocs</code>).</p>
+<hr />
+<h2 id="1-contexte--diagnostic-du-problème"><a class="anchor" href="#1-contexte--diagnostic-du-problème" aria-hidden="true">#</a>1. Contexte &amp; Diagnostic du Problème</h2>
+<h3 id="a-arborescence-typique-sur-hébergement-mutualisé"><a class="anchor" href="#a-arborescence-typique-sur-hébergement-mutualisé" aria-hidden="true">#</a>A. Arborescence typique sur hébergement mutualisé</h3>
+<p>Sur un serveur mutualisé classique, le répertoire racine de votre compte FTP/SSH n'est pas le projet Laravel, mais la racine du compte utilisateur :</p>
+<pre><code class="language-text">/home/votre-compte/
+│
+├── public_html/              &lt;-- Racine Web (DocumentRoot Apache/LiteSpeed)
+│   ├── index.php             &lt;-- Point d'entrée HTTP
+│   └── .htaccess
+│
+└── lcms-core/                &lt;-- Code de l'application (isolé hors du web)
+    ├── Core/
+    ├── Plugins/
+    ├── themes/
+    ├── storage/
+    ├── bootstrap/
+    └── public/               &lt;-- Dossier public par défaut généré par Laravel
+</code></pre>
+<h3 id="b-les-symptômes-observés"><a class="anchor" href="#b-les-symptômes-observés" aria-hidden="true">#</a>B. Les Symptômes observés</h3>
+<ol>
+<li><strong>Erreurs 404 sur les assets de thèmes et plugins :</strong>
+Les feuilles de style, scripts et logos (<code>/vendor/themes/{theme-id}/...</code> ou <code>/vendor/plugins/{plugin-id}/...</code>) renvoient une erreur HTTP 404.</li>
+<li><strong>Erreurs 404 sur les médias :</strong>
+Les fichiers téléversés dans la médiathèque (<code>/storage/media/...</code>) sont introuvables.</li>
+<li><strong>Échec des commandes de publication :</strong>
+Lorsqu'une commande telle que <code>php artisan cms:theme:publish-assets --all</code> est exécutée, les fichiers sont copiés dans <code>lcms-core/public/vendor/</code> au lieu de <code>public_html/vendor/</code>. Les visiteurs du site Web ne voient donc jamais les fichiers mis à jour.</li>
+</ol>
+<h3 id="c-cause-racine-technique"><a class="anchor" href="#c-cause-racine-technique" aria-hidden="true">#</a>C. Cause Racine Technique</h3>
+<p>Par défaut dans Laravel, la fonction d'aide <code>public_path()</code> est câblée en dur sur <code>base_path('public')</code>, soit :
+<code>/home/votre-compte/lcms-core/public</code></p>
+<p>Or, le serveur Web Apache/LiteSpeed sert les requêtes HTTP depuis :
+<code>/home/votre-compte/public_html</code></p>
+<p>Il y a donc une <strong>dissociation totale</strong> entre le dossier où Laravel publie ses assets et le dossier où le serveur Web cherche les fichiers demandés par les navigateurs.</p>
+<hr />
+<h2 id="2-solution-1--résolution-par-infrastructure-lien-symbolique"><a class="anchor" href="#2-solution-1--résolution-par-infrastructure-lien-symbolique" aria-hidden="true">#</a>2. Solution 1 : Résolution par Infrastructure (Lien Symbolique)</h2>
+<blockquote>
+<p>[!TIP]
+<strong>Recommandation prioritaire</strong> : Cette approche est la plus propre et la plus standard si vous disposez d'un accès SSH ou d'un émulateur de Terminal dans votre interface cPanel.</p>
+</blockquote>
+<h3 id="principe-de-fonctionnement"><a class="anchor" href="#principe-de-fonctionnement" aria-hidden="true">#</a>Principe de fonctionnement</h3>
+<p>Au lieu d'avoir un dossier physique <code>public_html</code>, on le remplace par un lien symbolique (<em>symlink</em>) Linux qui pointe directement vers le dossier <code>public</code> de votre projet <code>lcms-core</code>.</p>
+<pre><code class="language-mermaid">flowchart LR
+    Browser[&quot;Requête HTTP Navigateur&quot;] --&gt; Apache[&quot;Serveur Web DocumentRoot: public_html&quot;]
+    Apache -.-&gt;|Lien symbolique| Target[&quot;/home/votre-compte/lcms-core/public/&quot;]
+    Target --&gt; Assets[&quot;vendor/themes, vendor/plugins, storage, index.php&quot;]
+</code></pre>
+<h3 id="procédure-pas-à-pas-commandes-terminal-ssh"><a class="anchor" href="#procédure-pas-à-pas-commandes-terminal-ssh" aria-hidden="true">#</a>Procédure pas-à-pas (Commandes Terminal SSH)</h3>
+<ol>
+<li>Connectez-vous en SSH ou ouvrez le <strong>Terminal cPanel</strong>.</li>
+<li>Placez-vous à la racine de votre compte :
+<pre><code class="language-bash">cd /home/votre-compte
+</code></pre>
+</li>
+<li>Déplacez ou sauvegardez le dossier <code>public_html</code> existant :
+<pre><code class="language-bash">mv public_html public_html_backup
+</code></pre>
+</li>
+<li>Créez le lien symbolique vers le dossier <code>public</code> de LCMS Core :
+<pre><code class="language-bash">ln -s /home/votre-compte/lcms-core/public /home/votre-compte/public_html
+</code></pre>
+</li>
+<li>Vérifiez que le lien est fonctionnel :
+<pre><code class="language-bash">ls -la public_html
+# Résultat attendu : public_html -&gt; /home/votre-compte/lcms-core/public
+</code></pre>
+</li>
+</ol>
+<h3 id="avantages--limites"><a class="anchor" href="#avantages--limites" aria-hidden="true">#</a>Avantages &amp; Limites</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Avantages</th>
+<th align="left">Limites</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>Zéro modification de code</strong> dans le dépôt Git.</td>
+<td align="left">Nécessite un accès SSH ou le Terminal cPanel.</td>
+</tr>
+<tr>
+<td align="left">Parité absolue entre développement local et production.</td>
+<td align="left">Peut être restreint sur certains hébergements mutualisés très stricts (CageFS / open_basedir bloquant les symlinks).</td>
+</tr>
+<tr>
+<td align="left">Les commandes Artisan écrivent naturellement au bon endroit.</td>
+<td align="left"></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-solution-2--résolution-applicative-native-env--usepublicpath"><a class="anchor" href="#3-solution-2--résolution-applicative-native-env--usepublicpath" aria-hidden="true">#</a>3. Solution 2 : Résolution Applicative Native (<code>.env</code> &amp; <code>usePublicPath</code>)</h2>
+<blockquote>
+<p>[!IMPORTANT]
+<strong>Solution universelle</strong> : Indispensable si votre hébergeur interdit les liens symboliques, n'offre pas d'accès SSH, ou impose un dossier physique <code>public_html</code>.</p>
+</blockquote>
+<h3 id="principe-de-fonctionnement-1"><a class="anchor" href="#principe-de-fonctionnement-1" aria-hidden="true">#</a>Principe de fonctionnement</h3>
+<p>Depuis Laravel 11, Laravel fournit la méthode interne <code>$app-&gt;usePublicPath($path)</code>. Elle redéfinit l'instance de liaison <code>path.public</code> dans le conteneur IoC.<br />
+Ainsi, chaque appel système à <code>public_path()</code> (utilisé par <code>ThemeAssetManager</code>, <code>PluginAssetManager</code>, <code>storage:link</code> et les helpers <code>asset()</code>) ciblera directement <code>public_html</code>.</p>
+<pre><code class="language-mermaid">flowchart TD
+    Env[&quot;.env: APP_PUBLIC_PATH=../public_html&quot;] --&gt; Boot[&quot;bootstrap/app.php&quot;]
+    Boot --&gt; App[&quot;$app-&gt;usePublicPath($resolvedPath)&quot;]
+    App --&gt; Services[&quot;public_path() redirigé dynamiquement&quot;]
+    Services --&gt; TAM[&quot;ThemeAssetManager -&gt; écrit dans public_html/vendor/themes&quot;]
+    Services --&gt; PAM[&quot;PluginAssetManager -&gt; écrit dans public_html/vendor/plugins&quot;]
+    Services --&gt; Storage[&quot;storage:link -&gt; pointe vers public_html/storage&quot;]
+</code></pre>
+<h3 id="mise-en-œuvre-technique"><a class="anchor" href="#mise-en-œuvre-technique" aria-hidden="true">#</a>Mise en œuvre technique</h3>
+<h4 id="étape-1--configuration-du-fichier-env-en-production"><a class="anchor" href="#étape-1--configuration-du-fichier-env-en-production" aria-hidden="true">#</a>Étape 1 : Configuration du fichier <code>.env</code> en production</h4>
+<p>Ajoutez la variable d'environnement suivante dans le fichier <code>.env</code> sur le serveur :</p>
+<pre><code class="language-dotenv"># Chemin vers le dossier public web réel (relatif à la racine du projet ou absolu)
+APP_PUBLIC_PATH=../public_html
+# Ou en chemin absolu :
+# APP_PUBLIC_PATH=/home/votre-compte/public_html
+</code></pre>
+<h4 id="étape-2--adaptation-de-bootstrapappphp"><a class="anchor" href="#étape-2--adaptation-de-bootstrapappphp" aria-hidden="true">#</a>Étape 2 : Adaptation de <code>bootstrap/app.php</code></h4>
+<p>Dans le fichier <code>bootstrap/app.php</code> de votre projet, juste après la configuration de <code>useAppPath</code>, insérez la logique de résolution dynamique :</p>
+<pre><code class="language-php">// Définition de l'AppPath pour LCMS Core
+$app-&gt;useAppPath($app-&gt;basePath('Core'));
+
+// Redirection dynamique du dossier public (Hébergement mutualisé public_html)
+$configuredPublicPath = env('APP_PUBLIC_PATH');
+
+if (! empty($configuredPublicPath)) {
+    // Si un chemin spécifique est configuré dans le .env
+    $resolvedPublicPath = str_starts_with($configuredPublicPath, '/') || preg_match('/^[a-zA-Z]:\\\\/', $configuredPublicPath)
+        ? $configuredPublicPath
+        : $app-&gt;basePath($configuredPublicPath);
+
+    $app-&gt;usePublicPath($resolvedPublicPath);
+} elseif (is_dir($app-&gt;basePath('../public_html'))) {
+    // Détection automatique : si un dossier public_html existe au niveau supérieur
+    $app-&gt;usePublicPath(dirname($app-&gt;basePath()).'/public_html');
+}
+
+return $app;
+</code></pre>
+<h4 id="étape-3--configuration-du-point-dentrée-public_htmlindexphp"><a class="anchor" href="#étape-3--configuration-du-point-dentrée-public_htmlindexphp" aria-hidden="true">#</a>Étape 3 : Configuration du point d'entrée <code>public_html/index.php</code></h4>
+<p>Assurez-vous que le fichier <code>public_html/index.php</code> charge correctement l'autoloader et l'application depuis le dossier frère :</p>
+<pre><code class="language-php">&lt;?php
+
+use Illuminate\Http\Request;
+
+define('LARAVEL_START', microtime(true));
+
+// 1. Charger l'autoloader Composer depuis le dossier lcms-core
+require __DIR__.'/../lcms-core/vendor/autoload.php';
+
+// 2. Démarrer l'application LCMS Core
+$app = require_once __DIR__.'/../lcms-core/bootstrap/app.php';
+
+// 3. Traiter la requête HTTP entrante
+$request = Request::capture();
+$response = $app-&gt;handleRequest($request);
+$response-&gt;send();
+</code></pre>
+<h3 id="avantages--limites-1"><a class="anchor" href="#avantages--limites-1" aria-hidden="true">#</a>Avantages &amp; Limites</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Avantages</th>
+<th align="left">Limites</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>Fonctionne partout</strong>, y compris sur les hébergements mutualisés les plus restreints.</td>
+<td align="left">Nécessite l'ajout de quelques lignes dans <code>bootstrap/app.php</code>.</td>
+</tr>
+<tr>
+<td align="left"><strong>Bicéphale (Web &amp; CLI)</strong> : Fonctionne à la fois pour les requêtes HTTP et les commandes de console <code>php artisan</code>.</td>
+<td align="left">Il faut s'assurer que les permissions du dossier <code>public_html</code> permettent l'écriture par l'utilisateur PHP.</td>
+</tr>
+<tr>
+<td align="left">Transparent en local : si <code>APP_PUBLIC_PATH</code> n'est pas défini et qu'aucun <code>../public_html</code> n'existe, le dossier <code>public/</code> standard reste utilisé.</td>
+<td align="left"></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-matrice-de-décision--comparatif"><a class="anchor" href="#4-matrice-de-décision--comparatif" aria-hidden="true">#</a>4. Matrice de Décision &amp; Comparatif</h2>
+<table>
+<thead>
+<tr>
+<th align="left">Critère d'évaluation</th>
+<th align="center">Solution 1 (Symlink Linux)</th>
+<th align="center">Solution 2 (Code <code>usePublicPath</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>Modification du code Git</strong></td>
+<td align="center">Aucune (0 ligne)</td>
+<td align="center">Mineure (<code>bootstrap/app.php</code>)</td>
+</tr>
+<tr>
+<td align="left"><strong>Accès SSH requis</strong></td>
+<td align="center">Oui</td>
+<td align="center">Non (fonctionne via simple FTP/Gestionnaire de fichiers)</td>
+</tr>
+<tr>
+<td align="left"><strong>Compatibilité hébergeurs ultra-restreints</strong></td>
+<td align="center">Moyenne (dépend des restrictions symlink)</td>
+<td align="center">Maximale (100% compatible)</td>
+</tr>
+<tr>
+<td align="left"><strong>Exécution Artisan CLI (<code>publish-assets</code>, etc.)</strong></td>
+<td align="center">Transparente</td>
+<td align="center">Native via <code>bootstrap/app.php</code></td>
+</tr>
+<tr>
+<td align="left"><strong>Complexité de maintenance</strong></td>
+<td align="center">Nulle après création</td>
+<td align="center">Nulle après configuration <code>.env</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-checklist-post-déploiement--dépannage"><a class="anchor" href="#5-checklist-post-déploiement--dépannage" aria-hidden="true">#</a>5. Checklist Post-Déploiement &amp; Dépannage</h2>
+<p>Après avoir mis en place l'une des deux solutions, effectuez systématiquement les vérifications suivantes :</p>
+<ol>
+<li>
+<p><strong>Vérifier les permissions des dossiers :</strong></p>
+<pre><code class="language-bash">chmod -R 775 storage bootstrap/cache
+chmod 755 public_html
+</code></pre>
+</li>
+<li>
+<p><strong>Créer le lien symbolique pour le stockage public :</strong></p>
+<pre><code class="language-bash">php artisan storage:link
+</code></pre>
+<p><em>Vérifiez qu'un lien ou dossier <code>storage</code> existe bien à l'intérieur de <code>public_html</code>.</em></p>
+</li>
+<li>
+<p><strong>Publier tous les assets statiques des extensions et des thèmes :</strong></p>
+<pre><code class="language-bash">php artisan cms:theme:publish-assets --all --force
+php artisan cms:plugin:publish-assets --all
+</code></pre>
+</li>
+<li>
+<p><strong>Vider et optimiser les caches Laravel :</strong></p>
+<pre><code class="language-bash">php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+</code></pre>
+</li>
+<li>
+<p><strong>Tester l'accès direct aux assets depuis le navigateur :</strong></p>
+<ul>
+<li>Styles d'un thème : <code>https://votresite.com/vendor/themes/default-modern/css/theme.css</code></li>
+<li>Styles d'un plugin : <code>https://votresite.com/vendor/plugins/lcmscore.media-library/css/media.css</code> (selon les plugins installés)</li>
+<li>Code HTTP attendu : <code>200 OK</code>.</li>
+</ul>
+</li>
+</ol>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/TROUBLESHOOTING_PUBLIC_HTML.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

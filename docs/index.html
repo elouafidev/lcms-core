@@ -1,1171 +1,149 @@
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentation Technique — LCMS Core (Laravel Plugin-First CMS)</title>
-    <meta name="description" content="Documentation technique officielle de LCMS Core : installation, architecture globale, guide de création de plugins, moteur de thèmes et référence CLI.">
-
-    <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            400: '#60a5fa',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                            900: '#1e3a8a',
-                            dark: '#050914',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        /* Custom scrollbar matching dark theme */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #050914;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1e293b;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #334155;
-        }
-
-        .code-block {
-            background: #030712;
-            border: 1px solid #1f2937;
-            position: relative;
-        }
-
-        .nav-link.active {
-            color: #60a5fa;
-            background: rgba(37, 99, 235, 0.15);
-            border-left: 3px solid #3b82f6;
-            font-weight: 600;
-        }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Documentation de LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
 </head>
-<body class="bg-[#050914] text-slate-100 font-sans antialiased selection:bg-blue-600 selection:text-white min-h-screen flex flex-col">
-
-    <!-- Top Navigation Header -->
-    <header class="sticky top-0 z-50 bg-[#050914]/90 backdrop-blur-md border-b border-slate-800/80 px-6 py-3.5">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <button id="mobileMenuBtn" class="lg:hidden p-2 text-slate-400 hover:text-white focus:outline-none">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
-                </button>
-                <a href="#" class="flex items-center gap-3 group">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600/30 to-indigo-600/30 border border-blue-500/40 flex items-center justify-center shadow-lg shadow-blue-500/10">
-                        <span class="text-blue-400 font-black text-sm tracking-wider">LC</span>
-                    </div>
-                    <span class="text-lg font-bold tracking-tight text-white">
-                        LCMS <span class="text-blue-500">Core</span>
-                        <span class="ml-2 px-2 py-0.5 text-xs font-semibold rounded-md bg-blue-950/80 border border-blue-800 text-blue-300">Docs</span>
-                    </span>
-                </a>
-            </div>
-
-            <div class="flex items-center gap-4">
-                <div class="hidden sm:flex items-center gap-2 text-xs text-slate-400 bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-lg">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>v2.0.0 • Laravel 13 • PHP 8.3+ • 626 Tests</span>
-                </div>
-                <a href="https://github.com/elouafidev/lcms-core" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white transition-all shadow-sm">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                        <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd" />
-                    </svg>
-                    <span>GitHub</span>
-                </a>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Container -->
-    <div class="max-w-7xl mx-auto w-full flex-1 flex flex-col lg:flex-row px-4 sm:px-6 py-8 gap-8">
-
-        <!-- Left Sidebar Navigation -->
-        <aside id="sidebarNav" class="hidden lg:block w-72 shrink-0 sticky top-24 self-start max-h-[calc(100vh-8rem)] overflow-y-auto pr-2">
-            <div class="mb-4">
-                <input id="searchInput" type="text" placeholder="Rechercher dans la doc..." class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors">
-            </div>
-
-            <nav class="space-y-6 text-sm">
-                <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-3">Démarrage</h3>
-                    <ul class="space-y-1">
-                        <li><a href="#overview" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Vue d'ensemble & Philosophie</a></li>
-                        <li><a href="#installation" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Installation Rapide (Packagist)</a></li>
-                        <li><a href="#prerequisites" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Prérequis & Démarrage</a></li>
-                        <li><a href="#plugin-ecosystem" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Écosystème Plugins & Thèmes</a></li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-3">Architecture Globale</h3>
-                    <ul class="space-y-1">
-                        <li><a href="#lean-core" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Noyau Minimal (Lean Core)</a></li>
-                        <li><a href="#contracts" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Contrats Publics Stricts</a></li>
-                        <li><a href="#dependency-resolver" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Résolution des Dépendances (Kahn)</a></li>
-                        <li><a href="#hooks" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Système de Hooks (Actions & Filtres)</a></li>
-                        <li><a href="#resilience" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Résilience & Mode de Secours</a></li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-3">Guide des Plugins</h3>
-                    <ul class="space-y-1">
-                        <li><a href="#plugin-anatomy" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Anatomie d'une Extension</a></li>
-                        <li><a href="#plugin-manifest" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Manifeste `plugin.json`</a></li>
-                        <li><a href="#plugin-composer-requirements" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Dépendances Composer (`requirements`)</a></li>
-                        <li><a href="#plugin-creation" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Créer un Plugin pas-à-pas</a></li>
-                        <li><a href="#plugin-database" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Migrations & Seeders Isolés</a></li>
-                        <li><a href="#plugin-assets" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Publication d'Assets & ZIP</a></li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-3">Moteur de Thèmes & Apparence</h3>
-                    <ul class="space-y-1">
-                        <li><a href="#theme-overview" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Fonctionnement & `theme.json`</a></li>
-                        <li><a href="#view-overriding" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Surcharge de Vues (View Overriding)</a></li>
-                        <li><a href="#theme-assets-publishing" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Publication Directe des Assets</a></li>
-                        <li><a href="#appearance-customize" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Personnalisation (CSS / JS / Head)</a></li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-3">Administration & Sécurité</h3>
-                    <ul class="space-y-1">
-                        <li><a href="#settings-general-2fa" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Profil & Sécurité 2FA (TOTP)</a></li>
-                        <li><a href="#settings-site-smtp" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Configuration Site, SMTP & Mode 503</a></li>
-                        <li><a href="#settings-storage-cache" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Stockage Public & Caches Système</a></li>
-                        <li><a href="#settings-rbac" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Rôles & Permissions (RBAC)</a></li>
-                        <li><a href="#settings-users" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Gestion des Comptes & Sessions</a></li>
-                        <li><a href="#settings-core-update" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Mises à Jour Core par Archive ZIP</a></li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-3">Déploiement & Hébergement</h3>
-                    <ul class="space-y-1">
-                        <li><a href="#shared-hosting-troubleshooting" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Dépannage Mutualisé (`public_html`)</a></li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-3">Référence CLI</h3>
-                    <ul class="space-y-1">
-                        <li><a href="#cli-reference" class="nav-link block px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Commandes Artisan `cms:*`</a></li>
-                    </ul>
-                </div>
-            </nav>
-        </aside>
-
-        <!-- Main Documentation Content -->
-        <main class="flex-1 max-w-4xl space-y-16">
-
-            <!-- Hero Intro -->
-            <section id="overview" class="pt-4">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-blue-950/70 text-blue-300 border border-blue-800/60 mb-4">
-                    <span>Architecture Lean Core & Plugin-First</span>
-                </div>
-                <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-4">
-                    LCMS Core — Documentation Technique
-                </h1>
-                <p class="text-lg text-slate-300 leading-relaxed">
-                    <strong>LCMS Core</strong> est un système de gestion de contenu fondé sur Laravel 13 conçu selon le paradigme <strong>Plugin-First</strong>.
-                    Le noyau n'héberge aucune logique métier : l'intégralité des fonctionnalités éditoriales (pages, navigation, médiathèque, méta-tags SEO) est portée par des extensions autonomes régies par des contrats publics et un ordonnancement topologique strict.
-                </p>
-
-                <!-- Comparison Cards -->
-                <div class="grid sm:grid-cols-2 gap-4 mt-8">
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
-                        <div class="flex items-center gap-2 text-rose-400 font-bold text-sm mb-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                            CMS Monolithiques Traditionnels
-                        </div>
-                        <p class="text-xs text-slate-400 leading-relaxed">
-                            Modèles de données rigides codés en dur dans le noyau (articles, pages, boutiques forcés). Fort couplage horizontal entre extensions menant aux régressions silencieuses.
-                        </p>
-                    </div>
-
-                    <div class="bg-slate-900/60 border border-blue-900/50 rounded-xl p-5 shadow-lg shadow-blue-950/20">
-                        <div class="flex items-center gap-2 text-blue-400 font-bold text-sm mb-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                            Approche LCMS Core
-                        </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Noyau minimaliste d'infrastructure technique pure. Extensions totalement isolées, migrations indépendantes, résolution déterministe des dépendances et bus de hooks priorisé.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Installation -->
-            <section id="installation" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <div>
-                    <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                        <span class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center text-sm font-bold">1</span>
-                        Installation Rapide (Packagist)
-                    </h2>
-                    <p class="text-slate-400 text-sm mt-2">
-                        La méthode officielle recommandée pour démarrer un nouveau projet est d'utiliser Composer avec le template de projet Packagist.
-                    </p>
-                </div>
-
-                <div class="code-block rounded-xl p-4 font-mono text-sm text-slate-200">
-                    <button onclick="copyCode(this)" class="absolute top-3 right-3 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded border border-slate-700 transition">Copier</button>
-                    <pre><code># Créer une nouvelle instance de LCMS Core
-composer create-project elouafidev/lcms-core mon-site-lcms
-
-# Accéder au dossier du projet
-cd mon-site-lcms
-
-# Démarrer le serveur local
-php artisan serve</code></pre>
-                </div>
-
-                <!-- Callout Box -->
-                <div class="bg-blue-950/30 border border-blue-800/50 rounded-xl p-4 text-xs text-blue-200 leading-relaxed flex gap-3">
-                    <svg class="w-5 h-5 text-blue-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <div>
-                        <strong class="font-semibold text-white">Automatisation complète :</strong>
-                        Composer génère automatiquement le fichier <code>.env</code>, calcule la clé applicative <code>APP_KEY</code>, crée la base de données SQLite (<code>database/database.sqlite</code>), applique les migrations du noyau et initialise le compte Super Administrateur racine.
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Prerequisites & Getting Started -->
-            <section id="prerequisites" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center text-sm font-bold">2</span>
-                    Prérequis & Démarrage
-                </h2>
-
-                <div class="grid sm:grid-cols-3 gap-4 text-xs">
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <span class="text-blue-400 font-bold block mb-1">Moteur PHP</span>
-                        <span class="text-slate-300">PHP 8.3 ou supérieur avec extensions <code>sqlite3</code>, <code>pdo_sqlite</code>, <code>zip</code>, <code>curl</code>, <code>mbstring</code>, <code>intl</code>, <code>gd</code>.</span>
-                    </div>
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <span class="text-blue-400 font-bold block mb-1">Gestionnaire Composer</span>
-                        <span class="text-slate-300">Composer 2.x pour le chargement dynamique PSR-4 des extensions.</span>
-                    </div>
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <span class="text-blue-400 font-bold block mb-1">Base de Données</span>
-                        <span class="text-slate-300">SQLite (par défaut en développement), compatible MySQL et PostgreSQL.</span>
-                    </div>
-                </div>
-
-                <!-- Admin Credentials Card -->
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
-                    <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
-                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                        Identifiants par défaut du Super Administrateur
-                    </h3>
-                    <div class="overflow-x-auto text-xs">
-                        <table class="w-full text-left">
-                            <tr class="border-b border-slate-800"><td class="py-2 text-slate-400 font-medium">URL d'accès :</td><td class="py-2 text-blue-400 font-mono">http://localhost:8000/login ou /admin</td></tr>
-                            <tr class="border-b border-slate-800"><td class="py-2 text-slate-400 font-medium">Email :</td><td class="py-2 text-slate-200 font-mono">admin@lcms.local</td></tr>
-                            <tr class="border-b border-slate-800"><td class="py-2 text-slate-400 font-medium">Mot de passe :</td><td class="py-2 text-slate-200 font-mono">Password123!</td></tr>
-                            <tr><td class="py-2 text-slate-400 font-medium">Réinitialisation CLI :</td><td class="py-2 text-slate-300 font-mono">php artisan db:seed --class=UserSeeder</td></tr>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Écosystème des Extensions & Thèmes -->
-            <section id="plugin-ecosystem" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-sm font-bold">2.5</span>
-                    Écosystème des Extensions & Thèmes Officiels
-                </h2>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    LCMS Core v2.0.0 est fourni avec 15 extensions officielles découplées et 2 thèmes complets. Chaque extension est autonome, possède ses propres tables isolées et ne communique avec les autres qu'à travers des contrats stricts ou le bus d'interception.
-                </p>
-
-                <!-- Official Plugins Table -->
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border border-slate-800 rounded-xl overflow-hidden">
-                        <thead class="bg-slate-900/80 text-slate-300 border-b border-slate-800">
-                            <tr>
-                                <th class="p-3">Identifiant</th>
-                                <th class="p-3">Rôle & Fonctionnalités</th>
-                                <th class="p-3">Directives / Contrats</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-800/60 text-slate-400">
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.pages</td><td class="p-3">Gestion de pages hiérarchiques, éditeur riche, templates dynamiques et publication programmée.</td><td class="p-3 font-mono text-emerald-400">PluginInterface</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.menus</td><td class="p-3">Menus arborescents multi-niveaux, liens personnalisés et intégration réactive.</td><td class="p-3 font-mono text-emerald-400">@menu('slug'), Hook::filter('cms.menu')</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.media-library</td><td class="p-3">Médiathèque centrale v2.0, téléversement Drag & Drop, modal universel réutilisable.</td><td class="p-3 font-mono text-emerald-400">MediaStorageInterface, window.LcmsMediaPicker</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.seo</td><td class="p-3">Métadonnées SEO avancées, OpenGraph, Twitter Cards et balises canoniques automatiques.</td><td class="p-3 font-mono text-emerald-400">Hook::filter('cms.head')</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.blog</td><td class="p-3">Articles, catégories avec codes couleurs, étiquettes, temps de lecture et flux RSS 2.0.</td><td class="p-3 font-mono text-emerald-400">Routes /blog, /rss.xml</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.commerce-lite</td><td class="p-3">Boutique en ligne artisanale, prix stricts en centimes entiers, panier en session et tunnel d'achat.</td><td class="p-3 font-mono text-emerald-400">@cartButton, @price(cents)</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.forms</td><td class="p-3">Générateur de formulaires dynamiques, piège anti-spam Honeypot et boîte de réception avec export CSV.</td><td class="p-3 font-mono text-emerald-400">@renderForm('slug')</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.blocks</td><td class="p-3">Constructeur de sections modulaires réutilisables (Hero, Valeurs, FAQ, Avis, HTML sur-mesure).</td><td class="p-3 font-mono text-emerald-400">@renderBlock('slug')</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.i18n</td><td class="p-3">Gestion multilingue, dictionnaire de traductions, détection de locale et balises SEO hreflang.</td><td class="p-3 font-mono text-emerald-400">@langSwitcher, LocalizationMiddleware</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.search</td><td class="p-3">Moteur de recherche unifié multi-entités, autocomplétion AJAX en temps réel et logs de requêtes à 0 résultat.</td><td class="p-3 font-mono text-emerald-400">@searchBar, Route /search</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.newsletter</td><td class="p-3">Abonnements avec double opt-in RGPD, jetons sécurisés, anti-bot et export CSV Excel UTF-8.</td><td class="p-3 font-mono text-emerald-400">@newsletterForm</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.redirects</td><td class="p-3">Règles de redirections HTTP 301/302, détection en temps réel des erreurs 404 et conversion en 1 clic.</td><td class="p-3 font-mono text-emerald-400">RedirectMiddleware</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.analytics</td><td class="p-3">Mesure d'audience sans cookies 100% conforme RGPD, exclusion des robots et tableau de bord avec graphiques.</td><td class="p-3 font-mono text-emerald-400">Dashboard /admin/analytics</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.api-headless</td><td class="p-3">API REST v1 découplée pour front-ends externes (Next.js, Astro, Nuxt) avec jetons d'accès Bearer.</td><td class="p-3 font-mono text-emerald-400">Routes /api/v1/*</td></tr>
-                            <tr><td class="p-3 font-mono text-blue-400">lcmscore.demo-hello</td><td class="p-3">Plugin de référence minimal pour l'apprentissage du développement d'extensions sur LCMS Core.</td><td class="p-3 font-mono text-emerald-400">PluginInterface</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Themes Card & Demo Seeder -->
-                <div class="grid sm:grid-cols-2 gap-4 text-xs">
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <span class="text-indigo-400 font-bold block mb-1">Thème « default-modern »</span>
-                        <p class="text-slate-400 leading-relaxed">Thème minimaliste épuré et clair, idéal pour les sites d'entreprise institutionnels et les landing pages.</p>
-                    </div>
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <span class="text-indigo-400 font-bold block mb-1">Thème Hybride « lumina-lifestyle »</span>
-                        <p class="text-slate-400 leading-relaxed">Thème vitrine premium combinant un Journal / Magazine Slow-Living et une Boutique en ligne artisanale avec typographie d'exception (Playfair Display) et surcharges complètes de vues.</p>
-                    </div>
-                </div>
-
-                <div class="bg-emerald-950/30 border border-emerald-800/50 rounded-xl p-4 text-xs text-emerald-200 leading-relaxed flex gap-3">
-                    <svg class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    <div>
-                        <strong class="font-semibold text-white">Démonstration Clé en Main en 1 commande :</strong>
-                        Exécutez <code class="font-mono text-emerald-300">php artisan lcms:seed-demo</code> pour peupler automatiquement votre instance avec des articles de blog, des produits avec stocks et prix en centimes, des commandes d'exemple, des pages, des blocs modulaires, des abonnés et des statistiques d'audience.
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Architecture Globale -->
-            <section id="lean-core" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center text-sm font-bold">3</span>
-                    Architecture Globale & Monolithe Modulaire
-                </h2>
-
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    LCMS Core adopte une séparation stricte en 3 couches distinctes, garantissant l'intégrité du noyau et l'indépendance de chaque composant :
-                </p>
-
-                <div class="space-y-3 text-xs">
-                    <div class="border-l-2 border-blue-500 pl-4 py-1">
-                        <h4 class="text-white font-bold text-sm">1. Le Noyau Minimal Unifié (Lean Core — <code>Core/</code>)</h4>
-                        <p class="text-slate-400 mt-1">Démarrage système, injection de dépendances IoC, validation stricte de manifestes JSON, tri topologique des dépendances, registre dynamique de navigation, tolérance aux crashs, bus d'interception (Hooks), contrôleurs d'administration et vues unifiées sous AdminLTE 4.</p>
-                    </div>
-                    <div class="border-l-2 border-emerald-500 pl-4 py-1">
-                        <h4 class="text-white font-bold text-sm">2. Les Extensions Autonomes (<code>Plugins/*</code>)</h4>
-                        <p class="text-slate-400 mt-1">Unités fonctionnelles étanches possédant leur propre espace de noms PSR-4, migrations isolées, modèles Eloquent, routes, contrôleurs et seeders dédiés.</p>
-                    </div>
-                    <div class="border-l-2 border-indigo-500 pl-4 py-1">
-                        <h4 class="text-white font-bold text-sm">3. Les Thèmes Découplés (<code>themes/*</code>)</h4>
-                        <p class="text-slate-400 mt-1">Système de présentation autonome assurant l'habillage front-end et la surcharge dynamique des templates Blade d'extensions.</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Contrats Publics Stricts -->
-            <section id="contracts" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight">Contrats Publics Stricts (`Core/Contracts`)</h2>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Pour préserver l'isolation logique, <strong>deux plugins ne communiquent jamais directement entre leurs implémentations privées</strong>. Tout échange de service s'opère via les interfaces publiques définies dans le Core :
-                </p>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border border-slate-800 rounded-xl overflow-hidden">
-                        <thead class="bg-slate-900/80 text-slate-300 border-b border-slate-800">
-                            <tr>
-                                <th class="p-3">Interface</th>
-                                <th class="p-3">Rôle & Responsabilité</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-800/60 text-slate-400">
-                            <tr>
-                                <td class="p-3 font-mono text-blue-400">PluginInterface</td>
-                                <td class="p-3">Contrat de base définissant l'identifiant, le nom, la version et le cycle de vie du plugin.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 font-mono text-blue-400">PluginManifestInterface</td>
-                                <td class="p-3">Contrat d'accès immuable aux métadonnées validées du fichier <code>plugin.json</code> (routes, autoload, permissions, dépendances et exigences Composer <code>getComposerRequirements()</code>).</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 font-mono text-blue-400">HookSubscriberInterface</td>
-                                <td class="p-3">Permet à un plugin de déclarer ses écouteurs d'actions et de filtres sur le bus d'interception.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 font-mono text-blue-400">ThemeInterface</td>
-                                <td class="p-3">Contrat pour le moteur de présentation et la hiérarchie de surcharge de vues Blade.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 font-mono text-blue-400">MediaStorageInterface</td>
-                                <td class="p-3">Contrat d'abstraction du stockage de fichiers (implémenté par <code>lcmscore.media-library</code>).</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Section: Résolution des Dépendances (Kahn) -->
-            <section id="dependency-resolver" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight">Résolution Topologique des Dépendances (Algorithme de Kahn)</h2>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Lors du démarrage de l'application, le composant <code>DependencyResolver</code> ordonnance les plugins actifs selon un tri topologique déterministe fondé sur l'algorithme de Kahn :
-                </p>
-
-                <div class="grid sm:grid-cols-2 gap-4 text-xs">
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <h4 class="text-white font-bold mb-1">Détection Préventive des Cycles</h4>
-                        <p class="text-slate-400">Si le plugin A dépend de B et B dépend de A, une exception typée <code>CircularDependencyException</code> est immédiatement levée, évitant tout blocage mémoire infini.</p>
-                    </div>
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <h4 class="text-white font-bold mb-1">Gardes de Dépendances Inverses</h4>
-                        <p class="text-slate-400">Avant de désactiver ou désinstaller un plugin (ex: <code>media-library</code>), le noyau vérifie via <code>getDependents()</code> si d'autres plugins actifs en dépendent pour bloquer l'action destructrice.</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Hooks -->
-            <section id="hooks" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight">Système de Hooks (Actions & Filtres)</h2>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Le bus de hooks (<code>HookManager</code> / façade <code>Hook</code>) permet aux extensions de modifier le comportement ou le rendu du CMS sans modifier le code source :
-                </p>
-
-                <div class="grid sm:grid-cols-2 gap-4 text-xs">
-                    <div class="space-y-2">
-                        <h4 class="text-blue-400 font-bold uppercase tracking-wider">Filtres (`Hook::filter`)</h4>
-                        <p class="text-slate-400">Transforme une valeur ou un flux HTML à travers une chaîne priorisée de souscripteurs :</p>
-                        <div class="code-block rounded-lg p-3 font-mono text-slate-200">
-<pre><code>// Injection de métadonnées dans la balise &lt;head&gt;
-Hook::addFilter('cms.head', function ($html) {
-    return $html . '&lt;meta name="author" content="LCMS"&gt;';
-}, priority: 10);
-
-// Déclenchement dans le template Blade
-{!! Hook::filter('cms.head', '') !!}</code></pre>
-                        </div>
-                    </div>
-
-                    <div class="space-y-2">
-                        <h4 class="text-indigo-400 font-bold uppercase tracking-wider">Actions (`Hook::action`)</h4>
-                        <p class="text-slate-400">Déclenche des événements d'exécution sans attendre de valeur de retour :</p>
-                        <div class="code-block rounded-lg p-3 font-mono text-slate-200">
-<pre><code>// Déclenchement lors d'une action
-Hook::action('cms.page.published', $page);
-
-// Écouteur abonné dans un plugin
-Hook::addAction('cms.page.published', function ($page) {
-    Log::info("Page publiée : " . $page->title);
-});</code></pre>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Résilience & Safe Mode -->
-            <section id="resilience" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight">Résilience & Mode de Secours (Emergency Safe Mode)</h2>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    LCMS Core garantit la disponibilité ininterrompue de la plateforme même en cas de panne critique d'un plugin défaillant :
-                </p>
-
-                <div class="grid sm:grid-cols-2 gap-4 text-xs">
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <h4 class="text-amber-400 font-bold mb-1">Mise en Quarantaine Automatique</h4>
-                        <p class="text-slate-400">Si le <code>ServiceProvider</code> d'une extension déclenche une exception non interceptée au boot, elle est isolée en base (table <code>cms_plugin_errors</code>) et désactivée sans impacter les autres modules.</p>
-                    </div>
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <h4 class="text-rose-400 font-bold mb-1">Bypass CLI d'Urgence</h4>
-                        <p class="text-slate-400">En cas d'incident bloquant l'accès Web, la commande <code>php artisan cms:recovery:safe-mode --on</code> neutralise le chargement de toutes les extensions pour rétablir l'accès admin racine.</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Guide Développeur — Création de Plugins -->
-            <section id="plugin-anatomy" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-sm font-bold">4</span>
-                    Guide Développeur : Créer un Plugin
-                </h2>
-
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Chaque extension réside dans un sous-répertoire isolé sous <code>Plugins/{vendor}.{nom}/</code> et suit une structure de type package Laravel PSR-4 :
-                </p>
-
-                <div class="code-block rounded-xl p-4 font-mono text-xs text-slate-200">
-<pre><code>Plugins/lcmscore.mon-plugin/
-├── plugin.json                 # Manifeste JSON validé obligatoirement
-├── database/
-│   ├── migrations/             # Migrations isolées (table cms_plugin_migrations)
-│   └── seeders/                # Données initiales (exécutées via cms:plugin:seed)
-├── resources/
-│   ├── assets/                 # CSS/JS publiés vers public/vendor/plugins/{id}/
-│   └── views/                  # Vues Blade (surchargeables par le thème actif)
-├── routes/
-│   ├── web.php                 # Routes Web (montées uniquement à l'état ACTIVE)
-│   └── api.php                 # Routes API
-└── src/
-    ├── Http/Controllers/       # Contrôleurs du plugin
-    ├── Models/                 # Modèles Eloquent isolés
-    └── Providers/              # ServiceProviders enregistrés au boot</code></pre>
-                </div>
-            </section>
-
-            <!-- Section: Manifeste plugin.json -->
-            <section id="plugin-manifest" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight">Le Manifeste `plugin.json`</h2>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Le manifeste est le document contractuel immuable inspecté par <code>ManifestValidator</code> (protection anti-traversée de répertoire, schéma JSON strict) :
-                </p>
-
-                <div class="code-block rounded-xl p-4 font-mono text-xs text-slate-200">
-                    <button onclick="copyCode(this)" class="absolute top-3 right-3 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded border border-slate-700 transition">Copier</button>
-<pre><code>{
-    "id": "lcmscore.mon-plugin",
-    "name": "Mon Extension Métier",
-    "version": "1.0.0",
-    "description": "Exemple d'extension autonome pour LCMS Core",
-    "author": {
-        "name": "Équipe de Développement",
-        "email": "dev@mon-domaine.com"
-    },
-    "compatibility": {
-        "php": "^8.3",
-        "lcms": "^2.0"
-    },
-    "autoload": {
-        "psr-4": {
-            "Plugins\\MonPlugin\\": "src/"
-        }
-    },
-    "providers": [
-        "Plugins\\MonPlugin\\Providers\\MonPluginServiceProvider"
-    ],
-    "dependencies": {
-        "lcmscore.media-library": "^1.0"
-    },
-    "conflicts": [],
-    "requirements": {
-        "composer": {
-            "spatie/schema-org": "^4.0"
-        }
-    },
-    "routes": {
-        "web": "routes/web.php"
-    },
-    "permissions": [
-        {
-            "key": "mon_plugin.manage",
-            "label": "Gérer Mon Plugin"
-        }
-    ]
-}</code></pre>
-                </div>
-
-                <!-- Sous-section: Dépendances Composer Externes (requirements.composer) -->
-                <div id="plugin-composer-requirements" class="space-y-4 pt-6 border-t border-slate-800/60">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-400"></span>
-                        Inspection & Détection des Dépendances Composer (`requirements.composer`)
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Lorsqu'une extension nécessite une bibliothèque PHP tierce via Composer (par exemple <code>spatie/schema-org</code> pour générer du balisage Schema.org JSON-LD), elle peut déclarer ses exigences externes dans la section <code>requirements.composer</code> du manifeste :
-                    </p>
-
-                    <div class="code-block rounded-xl p-4 font-mono text-xs text-slate-200">
-<pre><code>"requirements": {
-    "composer": {
-        "spatie/schema-org": "^4.0"
-    }
-}</code></pre>
-                    </div>
-
-                    <div class="grid sm:grid-cols-2 gap-4 text-xs mt-3">
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                            <h4 class="text-blue-400 font-bold mb-1">1. Validation Stricte & Accès DTO</h4>
-                            <p class="text-slate-400 leading-relaxed">
-                                <code>ManifestValidator</code> extrait et valide le bloc <code>requirements</code>. Les méthodes <code>$manifest->getRequirements()</code> et <code>$manifest->getComposerRequirements()</code> fournissent un accès typé immuable aux contraintes de version requises.
-                            </p>
-                        </div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                            <h4 class="text-emerald-400 font-bold mb-1">2. Inspection Visuelle dans l'Admin</h4>
-                            <p class="text-slate-400 leading-relaxed">
-                                Sur la page d'inspection d'une extension (<code>/admin/plugins/{id}</code>), un encadré dédié <strong>Composer Packages Requirements</strong> inspecte en direct la présence du package dans l'environnement LCMS Core via <code>\Composer\InstalledVersions::isInstalled($pkg)</code>.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 space-y-2">
-                        <strong class="font-semibold text-white block">Indicateurs d'état & Recommandations :</strong>
-                        <ul class="space-y-1.5 list-disc list-inside text-slate-400">
-                            <li><span class="text-emerald-400 font-semibold">Installed (Prêt) :</span> La bibliothèque est détectée dans le `vendor/` racine de LCMS Core et peut être instanciée sans risque par le plugin.</li>
-                            <li><span class="text-amber-400 font-semibold">Not Installed :</span> Le package est absent. L'interface affiche immédiatement la commande console exacte à exécuter (ex: <code class="text-rose-300">composer require spatie/schema-org</code>) pour résoudre la dépendance avant mise en production.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Créer un Plugin pas-à-pas -->
-            <section id="plugin-creation" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight">Exemple Pas-à-Pas : Création d'un Plugin</h2>
-
-                <div class="space-y-4 text-xs">
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <span class="text-blue-400 font-bold text-sm block mb-1">Étape 1 : Le ServiceProvider du Plugin</span>
-                        <p class="text-slate-400 mb-2">Déclarez les routes, les vues Blade et injectez l'entrée dans la barre latérale admin :</p>
-                        <div class="code-block rounded-lg p-3 font-mono text-slate-200">
-<pre><code>namespace Plugins\MonPlugin\Providers;
-
-use Core\Admin\NavigationRegistry;
-use Illuminate\Support\ServiceProvider;
-
-class MonPluginServiceProvider extends ServiceProvider
-{
-    public function register(): void
-    {
-        // Enregistrement des services IoC propres au plugin
-    }
-
-    public function boot(NavigationRegistry $navigation): void
-    {
-        // Chargement des vues Blade sous l'espace de noms mon-plugin::
-        $this->loadViewsFrom(dirname(__DIR__, 2).'/resources/views', 'mon-plugin');
-
-        // Ajout d'une entrée dans la barre latérale AdminLTE de LCMS Core
-        $navigation->registerItem(
-            id: 'mon-plugin-manage',
-            label: 'Mon Plugin',
-            url: '/admin/mon-plugin',
-            icon: 'bi bi-stars',
-            priority: 40,
-            pluginId: 'lcmscore.mon-plugin'
-        );
-    }
-}</code></pre>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Migrations & Seeders Isolés -->
-            <section id="plugin-database" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight">Migrations & Seeders Isolés</h2>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Chaque extension possède son propre dossier <code>database/migrations/</code> et <code>database/seeders/</code>. La gestion de persistance suit des règles précises :
-                </p>
-
-                <div class="grid sm:grid-cols-2 gap-4 text-xs">
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <h4 class="text-emerald-400 font-bold mb-1">Cycle des Migrations</h4>
-                        <ul class="space-y-1.5 text-slate-400 list-disc list-inside">
-                            <li>À l'activation : les migrations en attente sont jouées dans une transaction.</li>
-                            <li>À la désactivation : les tables et données sont strictement préservées.</li>
-                            <li>À la suppression : possibilité de purger complètement les données via rollback.</li>
-                        </ul>
-                    </div>
-
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <h4 class="text-blue-400 font-bold mb-1">Exécution des Seeders</h4>
-                        <p class="text-slate-400 mb-2">Les seeders de plugins sont découverts et exécutés automatiquement via le moteur <code>PluginSeederManager</code> :</p>
-                        <div class="code-block rounded-lg p-2 font-mono text-slate-200">
-<pre><code># Seeder un plugin précis
-php artisan cms:plugin:seed lcmscore.mon-plugin
-
-# Seeder tous les plugins actifs
-php artisan cms:plugin:seed --all</code></pre>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Publication d'Assets & ZIP -->
-            <section id="plugin-assets" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight">Publication d'Assets & Installation ZIP Sécurisée</h2>
-
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Les assets publics situés dans <code>resources/assets/</code> sont publiés automatiquement dans <code>public/vendor/plugins/{id}/</code> via la commande :
-                </p>
-                <div class="code-block rounded-xl p-3 font-mono text-xs text-slate-200">
-<pre><code>php artisan cms:plugin:publish-assets lcmscore.mon-plugin --force</code></pre>
-                </div>
-
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 text-xs">
-                    <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-2">
-                        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                        Protection contre les Attaques Zip Slip lors du Téléversement
-                    </h3>
-                    <p class="text-slate-400 leading-relaxed">
-                        Le pipeline <code>PluginZipInstaller</code> vérifie chaque chemin d'archive avant extraction : rejet formel de tout segment parent (<code>..</code>), des chemins absolus, et interdiction stricte de tout fichier exécutable binaire (<code>.exe</code>, <code>.sh</code>, <code>.phar</code>, <code>.bat</code>).
-                    </p>
-                </div>
-            </section>
-
-            <!-- Section: Moteur de Thèmes & View Overriding -->
-            <section id="theme-overview" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-lg bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center text-sm font-bold">5</span>
-                    Moteur de Thèmes & Surcharge Blade (View Overriding)
-                </h2>
-
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Le système de présentation de LCMS Core permet de redéfinir l'apparence des pages publiques et des vues de plugins sans jamais modifier le code source de ces derniers :
-                </p>
-
-                <div class="code-block rounded-xl p-4 font-mono text-xs text-slate-200">
-<pre><code>themes/default-modern/
-├── theme.json                  # Manifeste du thème
-├── resources/
-│   ├── assets/css/theme.css    # Styles compilés publiés vers public/vendor/themes/{id}/
-│   └── views/
-│       ├── layouts/app.blade.php
-│       └── plugins/            # Surcharges des vues de plugins
-│           └── lcmscore.pages/
-│               └── page.blade.php  # Surcharge la vue du plugin de pages</code></pre>
-                </div>
-
-                <div id="view-overriding" class="bg-indigo-950/30 border border-indigo-800/50 rounded-xl p-4 text-xs text-indigo-200 leading-relaxed">
-                    <strong class="font-semibold text-white">Hiérarchie de Résolution Blade :</strong>
-                    Lorsqu'une vue est appelée, <code>ThemeManager</code> inspecte en priorité le dossier <code>themes/{theme-actif}/views/plugins/{plugin-id}/*</code>. Si aucune surcharge n'est définie, la vue originale de l'extension est utilisée en repli transparent.
-                </div>
-
-                <!-- 5.1 Publication Directe des Assets & Modals -->
-                <div id="theme-assets-publishing" class="space-y-4 pt-4 border-t border-slate-800/60">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
-                        Publication Directe des Assets & Inspection Modale
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        L'interface d'administration des thèmes intègre un bouton direct de publication des assets (équivalent à la commande <code>cms:theme:publish-assets --force</code>) permettant d'écraser et copier instantanément les fichiers statiques (CSS, images, fonts) vers <code class="text-indigo-400">public/vendor/themes/{id}</code>. Un modal d'inspection détaillée affiche les métadonnées de l'auteur, la licence, les paramètres de configuration et l'état de publication en temps réel.
-                    </p>
-                </div>
-
-                <!-- 5.2 Personnalisation Apparence (CSS, JS, Head Tags) -->
-                <div id="appearance-customize" class="space-y-4 pt-4 border-t border-slate-800/60">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-400"></span>
-                        Personnalisation de l'Apparence Publique (CSS / JS / Head)
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Le module <strong>Personnaliser apparence</strong> (<code class="text-blue-400">/admin/appearance/customize</code>) permet aux administrateurs autorisés d'injecter du code personnalisé sur l'ensemble des pages publiques sans jamais modifier le code source du thème actif :
-                    </p>
-
-                    <div class="grid sm:grid-cols-3 gap-3 text-xs mt-3">
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5">
-                            <span class="font-bold text-primary block mb-1">1. CSS Personnalisé</span>
-                            <span class="text-slate-400 leading-relaxed">Injecté dans une balise <code>&lt;style id="lcms-custom-css"&gt;</code> via le hook <code>cms.head</code> juste avant la fermeture de l'en-tête.</span>
-                        </div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5">
-                            <span class="font-bold text-warning block mb-1">2. JavaScript Public</span>
-                            <span class="text-slate-400 leading-relaxed">Injecté dans une balise <code>&lt;script id="lcms-custom-js"&gt;</code> via le hook <code>cms.footer</code> avant la fermeture de <code>&lt;/body&gt;</code>.</span>
-                        </div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5">
-                            <span class="font-bold text-info block mb-1">3. Balises &lt;head&gt; &amp; Meta</span>
-                            <span class="text-slate-400 leading-relaxed">Insertion de balises HTML brutes (Google Tag Manager, favicons, meta de vérification de domaine, polices Web).</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Administration Système, Sécurité & Paramètres -->
-            <section id="settings-general-2fa" class="space-y-8 pt-8 border-t border-slate-800/80">
-                <div>
-                    <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                        <span class="w-8 h-8 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-sm font-bold">6</span>
-                        Administration Système, Sécurité & Paramètres
-                    </h2>
-                    <p class="text-sm text-slate-300 leading-relaxed mt-2">
-                        LCMS Core intègre un module complet d'administration dédié à la gestion des préférences, de la sécurité d'accès, du contrôle des rôles et des mises à jour applicatives. Conçu selon les principes de sécurité <em>defense-in-depth</em>, ce module offre un contrôle granulaire tout en préservant l'isolation stricte du noyau minimal.
-                    </p>
-                </div>
-
-                <!-- 6.1 Profil & 2FA -->
-                <div class="space-y-4">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        Profil Utilisateur & Double Facteur (TOTP RFC 6238)
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Accessible via <code class="text-blue-400">/admin/settings/general</code>, l'espace profil permet à l'administrateur connecté de mettre à jour son identité, de modifier son adresse e-mail avec validation d'unicité, de renouveler son mot de passe avec exigence de confirmation de l'ancien, et d'invalider ses autres sessions actives via <code class="text-blue-400">Auth::logoutOtherDevices()</code>.
-                    </p>
-
-                    <div class="grid sm:grid-cols-2 gap-4">
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                            <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2 flex items-center gap-2">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                Stockage Cryptographique & QR Autonome
-                            </h4>
-                            <p class="text-xs text-slate-400 leading-relaxed">
-                                Les clés secrètes TOTP et codes de récupération sont chiffrés au repos via le casting Laravel <code>encrypted</code>. Le QR Code est généré localement au format SVG vectoriel pur, sans aucun appel externe (100% hors-ligne, zéro fuite de métadonnées vers des services tiers).
-                            </p>
-                        </div>
-
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                            <h4 class="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-2">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                                Validation Obligatoire & Codes de Secours
-                            </h4>
-                            <p class="text-xs text-slate-400 leading-relaxed">
-                                L'activation n'est effective qu'après la validation d'un premier code TOTP à 6 chiffres. 8 codes de secours d'urgence sont délivrés pour pallier la perte d'appareil, consommés de manière destructive à chaque utilisation et protégés contre les attaques par force brute (Rate Limiting).
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 6.2 Paramètres du Site, Passerelle SMTP & 503 -->
-                <div id="settings-site-smtp" class="space-y-4 pt-6 border-t border-slate-800/60">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-400"></span>
-                        Paramètres du Site, Passerelle SMTP & Mode Maintenance (503)
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Le gestionnaire <code class="text-blue-400">SettingManager</code> centralise la persistance clé-valeur typée en base de données (<code class="text-slate-300">settings</code>) avec mise en cache automatique et invalidation instantanée lors des mutations :
-                    </p>
-
-                    <div class="code-block rounded-xl p-4 font-mono text-xs text-slate-200">
-<pre><code>// Injection de SettingManager dans les services ou contrôleurs
-$settings = app(\Core\Settings\Services\SettingManager::class);
-
-// Lecture typée avec valeur par défaut de repli
-$siteName    = $settings->get('site_name', 'LCMS Core');
-$maintenance = (bool) $settings->get('site_maintenance', false);
-
-// Écriture atomique et synchronisation du cache
-$settings->set('site_name', 'Mon Portail LCMS');</code></pre>
-                    </div>
-
-                    <div class="grid sm:grid-cols-2 gap-4 mt-3">
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                            <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2">Passerelle SMTP & Test Direct</h4>
-                            <p class="text-xs text-slate-400 leading-relaxed">
-                                Configuration des serveurs de messagerie (hôte, port 25/465/587, TLS/SSL, identifiants chiffrés). Le service <code>MailTesterService</code> déclenche l'envoi d'un e-mail de diagnostic (<code>SmtpTestMail</code>) en direct depuis l'administration pour valider la connectivité réseau et les identifiants sans quitter l'interface.
-                            </p>
-                        </div>
-
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                            <h4 class="text-xs font-bold text-rose-400 uppercase tracking-wider mb-2">Mode Maintenance & Admin Bypass</h4>
-                            <p class="text-xs text-slate-400 leading-relaxed">
-                                Le middleware <code>CheckMaintenanceMode</code> intercepte toute requête publique avec une réponse HTTP 503 et la vue dédiée <code>resources/views/errors/503.blade.php</code>. Les administrateurs authentifiés ainsi que toutes les routes <code>/admin/*</code> bénéficient d'un contournement (Bypass) pour administrer et désactiver la maintenance sans interruption.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 6.2.1 Stockage Public, Symlink & Caches Système -->
-                <div id="settings-storage-cache" class="space-y-4 pt-6 border-t border-slate-800/60">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-                        Stockage Public, Lien Symbolique & Caches Système
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        L'onglet <strong>Stockage & Cache</strong> dans les paramètres du site (<code>/admin/settings/site#storage-cache</code>) fournit des diagnostics complets et des outils de maintenance directe pilotés par le service <code>StorageCacheService</code> :
-                    </p>
-
-                    <div class="grid sm:grid-cols-2 gap-4 text-xs">
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                            <h4 class="text-cyan-400 font-bold mb-1">Liaison Symbolique & Fallback de Secours</h4>
-                            <p class="text-slate-400 leading-relaxed">
-                                Diagnostic temps réel de <code>public/storage</code> pointant vers <code>storage/app/public</code>. Bouton de création forcée avec support multi-OS (Linux, Windows) et route de distribution directe sécurisée (<code>PublicStorageController</code> sous <code>/storage/{path}</code>) garantissant la disponibilité des médias même sur les hébergements où <code>symlink()</code> est désactivé.
-                            </p>
-                        </div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                            <h4 class="text-blue-400 font-bold mb-1">Purge Granulaire des Caches</h4>
-                            <p class="text-slate-400 leading-relaxed">
-                                Actions directes en 1 clic pour vider l'ensemble des caches (<code>optimize:clear</code>) ou cibler spécifiquement les données d'application (<code>cache:clear</code>), les vues Blade compilées (<code>view:clear</code>), les routes (<code>route:clear</code>) ou la configuration système (<code>config:clear</code>).
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 6.3 Contrôle d'Accès RBAC -->
-                <div id="settings-rbac" class="space-y-4 pt-6 border-t border-slate-800/60">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
-                        Contrôle d'Accès Basé sur les Rôles (RBAC)
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Le système RBAC de LCMS Core offre une séparation stricte des privilèges via une matrice de rôles et de permissions relationnelles (<code class="text-slate-300">roles</code>, <code class="text-slate-300">permissions</code>, <code class="text-slate-300">permission_role</code>, <code class="text-slate-300">role_user</code>).
-                    </p>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs border border-slate-800 rounded-xl overflow-hidden">
-                            <thead class="bg-slate-900/80 text-slate-300 border-b border-slate-800">
-                                <tr>
-                                    <th class="p-3">Rôle Système</th>
-                                    <th class="p-3">Identifiant</th>
-                                    <th class="p-3">Périmètre & Permissions Accordées</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-800/60 text-slate-400">
-                                <tr>
-                                    <td class="p-3 font-semibold text-rose-400">Super Admin</td>
-                                    <td class="p-3 font-mono text-xs text-slate-300">super_admin</td>
-                                    <td class="p-3 font-sans text-slate-300">Privilèges complets absolus. Immunisé contre la suppression et la perte de droits critiques.</td>
-                                </tr>
-                                <tr>
-                                    <td class="p-3 font-semibold text-blue-400">Administrateur</td>
-                                    <td class="p-3 font-mono text-xs text-slate-300">admin</td>
-                                    <td class="p-3 font-sans text-slate-300">Gestion des extensions, thèmes, utilisateurs et paramètres système globaux.</td>
-                                </tr>
-                                <tr>
-                                    <td class="p-3 font-semibold text-emerald-400">Éditeur</td>
-                                    <td class="p-3 font-mono text-xs text-slate-300">editor</td>
-                                    <td class="p-3 font-sans text-slate-300">Gestion des contenus éditoriaux et consultation des extensions autorisées.</td>
-                                </tr>
-                                <tr>
-                                    <td class="p-3 font-semibold text-slate-400">Utilisateur</td>
-                                    <td class="p-3 font-mono text-xs text-slate-300">user</td>
-                                    <td class="p-3 font-sans text-slate-300">Compte membre standard avec accès en lecture seule ou périmètre restreint.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 text-xs text-slate-400">
-                        <strong class="font-semibold text-slate-200">Permissions Granulaires du Noyau :</strong>
-                        <code>themes.view</code>, <code>themes.manage</code>, <code>appearance.customize</code>, <code>plugins.view</code>, <code>plugins.manage</code>, <code>settings.roles.manage</code>, <code>settings.users.manage</code>, <code>settings.site.manage</code>, <code>settings.update.manage</code>. L'autorisation s'opère directement via les directives Blade <code>@can(...)</code> ou les middlewares de routes Laravel <code>permission:...</code>.
-                    </div>
-                </div>
-
-                <!-- 6.4 Gestion des Comptes & Sessions -->
-                <div id="settings-users" class="space-y-4 pt-6 border-t border-slate-800/60">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-                        Gestion des Comptes & Révocation de Session
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        L'interface <code class="text-blue-400">/admin/settings/users</code> offre une console d'administration complète des comptes utilisateurs avec filtrage dynamique, pagination et indicateurs d'état de sécurité :
-                    </p>
-
-                    <ul class="space-y-2 text-xs text-slate-300 list-disc list-inside">
-                        <li><strong class="text-white">Création & Affectation :</strong> Attribution d'un rôle système ou sur-mesure dès la création du compte.</li>
-                        <li><strong class="text-white">Bascule Actif / Inactif :</strong> La désactivation d'un compte révoque instantanément toutes ses sessions actives en base de données et bloque toute tentative de reconnexion ultérieure.</li>
-                        <li><strong class="text-white">Réinitialisation Administrative 2FA :</strong> En cas de perte du terminal TOTP ou des codes de secours par un collaborateur, un administrateur habilité peut réinitialiser le second facteur du compte ciblé en un clic.</li>
-                    </ul>
-                </div>
-
-                <!-- 6.5 Mises à Jour Core par Archive ZIP -->
-                <div id="settings-core-update" class="space-y-4 pt-6 border-t border-slate-800/60">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        Moteur de Mises à Jour Core par Archive ZIP
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Le service <code class="text-blue-400">CoreZipUpdater</code> permet de mettre à niveau le CMS directement depuis l'interface d'administration (<code class="text-slate-300">/admin/settings/updates</code>) sans exiger d'accès SSH ni de commande Git en production :
-                    </p>
-
-                    <div class="code-block rounded-xl p-4 font-mono text-xs text-slate-200">
-<pre><code>// Structure attendue d'un package de mise à jour ZIP
-update-v2.0.0.zip
-├── update.json                 # Manifeste de validation de version et checksums
-└── files/                      # Fichiers de remplacement confinés au noyau
-    ├── Core/
-    └── database/migrations/</code></pre>
-                    </div>
-
-                    <div class="grid sm:grid-cols-3 gap-3 text-xs">
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5">
-                            <span class="font-bold text-rose-400 block mb-1">1. Confinement Strict</span>
-                            <span class="text-slate-400 leading-relaxed">Interdiction absolue de modifier <code>.env</code>, <code>Plugins/</code>, <code>themes/</code>, <code>storage/</code> ou <code>database/database.sqlite</code>. Rejet immédiat de tout chemin relatif suspect (Zip Slip).</span>
-                        </div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5">
-                            <span class="font-bold text-amber-400 block mb-1">2. Sauvegarde Préventive</span>
-                            <span class="text-slate-400 leading-relaxed">Le <code>BackupService</code> génère un snapshot complet horodaté dans <code>storage/app/backups/</code> avant toute écriture sur le système de fichiers.</span>
-                        </div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5">
-                            <span class="font-bold text-emerald-400 block mb-1">3. Rollback Automatique</span>
-                            <span class="text-slate-400 leading-relaxed">En cas d'exception durant l'extraction ou les migrations, l'état initial est restauré intégralement et l'incident consigné dans les logs d'audit.</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Déploiement & Dépannage Hébergement Mutualisé -->
-            <section id="shared-hosting-troubleshooting" class="space-y-6 pt-8 border-t border-slate-800/80">
-                <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-lg bg-amber-600/20 border border-amber-500/30 text-amber-400 flex items-center justify-center text-sm font-bold">6.5</span>
-                    Guide de Déploiement Mutualisé & Dépannage `public_html`
-                </h2>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Sur les hébergements mutualisés cPanel, Plesk ou DirectAdmin, le DocumentRoot du serveur Web pointe traditionnellement vers un dossier nommé <code>public_html</code> plutôt que <code>public</code>. Deux solutions officielles permettent de déployer LCMS Core en garantissant le fonctionnement optimal des assets, des thèmes et du stockage :
-                </p>
-
-                <div class="grid sm:grid-cols-2 gap-4 text-xs">
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <h4 class="text-emerald-400 font-bold mb-1">Solution 1 : Liaison Symbolique (Recommandée)</h4>
-                        <p class="text-slate-400 leading-relaxed mb-2">Remplacement du dossier <code>public_html</code> par un lien symbolique Linux pointant directement sur <code>lcms-core/public</code> :</p>
-                        <div class="code-block rounded-lg p-2 font-mono text-slate-200">
-<pre><code>rm -rf public_html
-ln -s lcms-core/public public_html</code></pre>
-                        </div>
-                    </div>
-
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                        <h4 class="text-blue-400 font-bold mb-1">Solution 2 : Configuration Applicative (.env)</h4>
-                        <p class="text-slate-400 leading-relaxed mb-2">Définition de <code>APP_PUBLIC_PATH</code> dans le fichier <code>.env</code> si les liens symboliques sont interdits :</p>
-                        <div class="code-block rounded-lg p-2 font-mono text-slate-200">
-<pre><code>APP_PUBLIC_PATH=/home/compte/public_html</code></pre>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 text-xs text-slate-400 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                    <span>Consultez le guide technique complet avec matrice de décision et checklist post-déploiement :</span>
-                    <a href="TROUBLESHOOTING_PUBLIC_HTML.md" class="text-amber-400 hover:text-amber-300 font-semibold underline">TROUBLESHOOTING_PUBLIC_HTML.md →</a>
-                </div>
-            </section>
-
-            <!-- Section: Référence CLI -->
-            <section id="cli-reference" class="space-y-6 pt-8 border-t border-slate-800/80 pb-16">
-                <h2 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-lg bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center text-sm font-bold">7</span>
-                    Référence des Commandes Artisan `cms:*`
-                </h2>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border border-slate-800 rounded-xl overflow-hidden">
-                        <thead class="bg-slate-900/80 text-slate-300 border-b border-slate-800">
-                            <tr>
-                                <th class="p-3">Commande</th>
-                                <th class="p-3">Arguments / Options</th>
-                                <th class="p-3">Description</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-800/60 font-mono text-slate-400">
-                            <tr>
-                                <td class="p-3 text-emerald-400">lcms:seed-demo</td>
-                                <td class="p-3 text-slate-500">—</td>
-                                <td class="p-3 font-sans text-slate-300">Peuple l'ensemble du contenu de démonstration (Articles de blog, Boutique artisanale, Panier, Formulaires, Pages, Menus, Blocs).</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:plugin:list</td>
-                                <td class="p-3 text-slate-500">—</td>
-                                <td class="p-3 font-sans text-slate-300">Affiche le tableau des extensions découvertes, leur statut et état d'activation.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:plugin:enable</td>
-                                <td class="p-3 text-amber-300">{id}</td>
-                                <td class="p-3 font-sans text-slate-300">Installe (si nécessaire), exécute les migrations et active une extension.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:plugin:disable</td>
-                                <td class="p-3 text-amber-300">{id}</td>
-                                <td class="p-3 font-sans text-slate-300">Désactive une extension tout en préservant ses tables et données en base.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:plugin:seed</td>
-                                <td class="p-3 text-amber-300">{id?} {--all} {--class=}</td>
-                                <td class="p-3 font-sans text-slate-300">Exécute les seeders d'une extension spécifique ou de tous les plugins actifs.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:plugin:publish-assets</td>
-                                <td class="p-3 text-amber-300">{id?} {--all} {--force}</td>
-                                <td class="p-3 font-sans text-slate-300">Publie les fichiers statiques de l'extension vers <code>public/vendor/plugins/</code>.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:theme:list</td>
-                                <td class="p-3 text-slate-500">—</td>
-                                <td class="p-3 font-sans text-slate-300">Liste les thèmes disponibles et identifie le thème actif.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:theme:activate</td>
-                                <td class="p-3 text-amber-300">{id}</td>
-                                <td class="p-3 font-sans text-slate-300">Active le thème spécifié pour le rendu public et publie ses assets.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:theme:publish-assets</td>
-                                <td class="p-3 text-amber-300">{id?} {--all} {--force}</td>
-                                <td class="p-3 font-sans text-slate-300">Publie les assets statiques du thème ou de tous les thèmes (<code>--all</code>) vers <code>public/vendor/themes/</code>.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:recovery:safe-mode</td>
-                                <td class="p-3 text-amber-300">{--on} {--off}</td>
-                                <td class="p-3 font-sans text-slate-300">Active ou désactive le mode de secours pour bypasser toutes les extensions.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:security:enable-2fa</td>
-                                <td class="p-3 text-amber-300">{email?}</td>
-                                <td class="p-3 font-sans text-slate-300">Génère un secret TOTP, affiche l'URI/QR code en console et provisionne la 2FA pour un compte via CLI.</td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 text-blue-400">cms:recovery:disable-2fa</td>
-                                <td class="p-3 text-amber-300">{email}</td>
-                                <td class="p-3 font-sans text-slate-300">Commande d'urgence pour désactiver immédiatement la 2FA d'un compte en cas de perte de terminal (CLI emergency bypass).</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <!-- Footer -->
-    <footer class="border-t border-slate-800/80 bg-[#050914] px-6 py-6 text-center text-xs text-slate-500">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <span>© 2026 <strong>LCMS Core</strong> — Architecture Plugin-First sous licence open-source MIT.</span>
-            <div class="flex items-center gap-4">
-                <a href="https://packagist.org/packages/elouafidev/lcms-core" class="text-blue-400 hover:text-blue-300 transition">Packagist</a>
-                <span class="text-slate-700">•</span>
-                <a href="https://github.com/elouafidev/lcms-core" class="text-blue-400 hover:text-blue-300 transition">GitHub</a>
-            </div>
-        </div>
-    </footer>
-
-    <!-- Script: Search & Copy to Clipboard -->
-    <script>
-        function copyCode(btn) {
-            const pre = btn.parentElement.querySelector('pre');
-            if (pre) {
-                navigator.clipboard.writeText(pre.innerText).then(() => {
-                    const original = btn.innerText;
-                    btn.innerText = 'Copié !';
-                    btn.classList.add('bg-blue-600', 'text-white');
-                    setTimeout(() => {
-                        btn.innerText = original;
-                        btn.classList.remove('bg-blue-600', 'text-white');
-                    }, 2000);
-                });
-            }
-        }
-
-        // Search in Documentation
-        document.getElementById('searchInput')?.addEventListener('input', function(e) {
-            const val = e.target.value.toLowerCase();
-            document.querySelectorAll('main section').forEach(section => {
-                const text = section.innerText.toLowerCase();
-                section.style.display = text.includes(val) ? '' : 'none';
-            });
-        });
-
-        // Mobile Menu Toggle
-        document.getElementById('mobileMenuBtn')?.addEventListener('click', function() {
-            const sidebar = document.getElementById('sidebarNav');
-            sidebar.classList.toggle('hidden');
-        });
-    </script>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html" aria-current="page">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Documentation de LCMS Core</h1>
+<p>LCMS Core est un CMS (système de gestion de contenu) construit avec Laravel. Son principe est simple : <strong>le noyau ne fait presque rien, les extensions font tout le reste</strong>.</p>
+<ul>
+<li>Le <strong>noyau</strong> (<code>Core/</code>) démarre l'application, gère les comptes administrateurs, la sécurité et les extensions.</li>
+<li>Les <strong>extensions</strong> (<code>Plugins/</code>) apportent les fonctionnalités : pages, blog, boutique, formulaires, menus, recherche, API…</li>
+<li>Les <strong>thèmes</strong> (<code>themes/</code>) décident de l'apparence du site public.</li>
+</ul>
+<p>Vous activez seulement ce dont vous avez besoin. Une extension désactivée ne charge aucun code et ses données restent intactes.</p>
+<h2 id="par-où-commencer-"><a class="anchor" href="#par-où-commencer-" aria-hidden="true">#</a>Par où commencer ?</h2>
+<table>
+<thead>
+<tr>
+<th>Vous voulez…</th>
+<th>Lisez</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Installer LCMS Core sur votre ordinateur ou un serveur</td>
+<td><a href="installation.html">Installation</a></td>
+</tr>
+<tr>
+<td>Comprendre comment le CMS fonctionne</td>
+<td><a href="fonctionnement.html">Fonctionnement</a></td>
+</tr>
+<tr>
+<td>Utiliser le panneau d'administration</td>
+<td><a href="administration.html">Administration</a></td>
+</tr>
+<tr>
+<td>Connaître les extensions fournies et leurs fonctions</td>
+<td><a href="extensions.html">Extensions officielles</a></td>
+</tr>
+<tr>
+<td>Créer votre propre extension</td>
+<td><a href="creer-un-plugin.html">Créer une extension</a></td>
+</tr>
+<tr>
+<td>Créer ou personnaliser un thème</td>
+<td><a href="creer-un-theme.html">Créer un thème</a></td>
+</tr>
+<tr>
+<td>Retrouver une commande, un hook ou une variable <code>.env</code></td>
+<td><a href="reference.html">Référence</a></td>
+</tr>
+<tr>
+<td>Connaître les protections de sécurité</td>
+<td><a href="securite.html">Sécurité</a></td>
+</tr>
+<tr>
+<td>Contribuer au code du noyau</td>
+<td><a href="contribuer.html">Contribuer</a></td>
+</tr>
+<tr>
+<td>Installer sur un hébergement mutualisé (<code>public_html</code>)</td>
+<td><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="démarrage-en-5-minutes"><a class="anchor" href="#démarrage-en-5-minutes" aria-hidden="true">#</a>Démarrage en 5 minutes</h2>
+<pre><code class="language-bash">git clone https://github.com/elouafidev/lcms-core.git
+cd lcms-core
+composer run setup                 # dépendances, .env, base SQLite, migrations, compte admin
+php artisan cms:plugin:enable lcmscore.pages
+php artisan cms:plugin:enable lcmscore.blog
+php artisan serve
+</code></pre>
+<p>Ouvrez ensuite <a href="http://localhost:8000/admin">http://localhost:8000/admin</a> et connectez-vous avec <code>admin@lcms.local</code> / <code>Password123!</code>. Changez ce mot de passe immédiatement.</p>
+<h2 id="ce-que-contient-la-version-20"><a class="anchor" href="#ce-que-contient-la-version-20" aria-hidden="true">#</a>Ce que contient la version 2.0</h2>
+<ul>
+<li><strong>Extensions isolées</strong> : chaque extension a son manifeste <code>plugin.json</code>, ses routes, ses vues, ses tables et ses permissions. Seules les extensions actives sont chargées.</li>
+<li><strong>Installation fiable</strong> : versions et dépendances vérifiées avant toute installation ; une installation qui échoue est entièrement annulée ; une extension défaillante est mise en quarantaine sans faire tomber le site.</li>
+<li><strong>Thèmes</strong> : un thème peut remplacer n'importe quelle vue d'une extension sans toucher à son code.</li>
+<li><strong>Administration</strong> : interface AdminLTE 4, rôles et permissions (RBAC), double authentification (2FA), journal d'audit.</li>
+<li><strong>Sécurité</strong> : contenu HTML assaini contre le XSS, limitation de débit sur les formulaires, la recherche, l'API et la commande, jetons d'API uniquement dans l'en-tête <code>Authorization</code>.</li>
+<li><strong>Mises à jour du noyau signées</strong> : paquets ZIP signés (Ed25519), sauvegarde et retour arrière automatiques.</li>
+<li><strong>Récupération d'urgence</strong> : mode de secours qui désactive toutes les extensions en une commande.</li>
+<li><strong>Qualité</strong> : 626 tests automatisés, PHPStan niveau 8, intégration continue GitHub Actions.</li>
+</ul>
+<h2 id="versions-requises"><a class="anchor" href="#versions-requises" aria-hidden="true">#</a>Versions requises</h2>
+<table>
+<thead>
+<tr>
+<th>Composant</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PHP</td>
+<td>8.3 ou plus récent</td>
+</tr>
+<tr>
+<td>Laravel</td>
+<td>13 (installé par Composer)</td>
+</tr>
+<tr>
+<td>Base de données</td>
+<td>SQLite, MySQL, MariaDB ou PostgreSQL</td>
+</tr>
+<tr>
+<td>Node.js (seulement pour compiler les assets)</td>
+<td>20.19+ ou 22.12+</td>
+</tr>
+</tbody>
+</table>
+<h2 id="à-propos-de-cette-documentation"><a class="anchor" href="#à-propos-de-cette-documentation" aria-hidden="true">#</a>À propos de cette documentation</h2>
+<p>Les pages sont écrites en Markdown dans le dossier <a href="https://github.com/elouafidev/lcms-core/tree/main/docs"><code>docs/</code></a> et lisibles directement sur GitHub. Les pages HTML du site de documentation sont générées à partir de ces fichiers avec <code>composer run docs</code> (voir <a href="contribuer.html#documentation">Contribuer</a>).</p>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/README.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
 </body>
 </html>
-

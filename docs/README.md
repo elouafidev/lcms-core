@@ -1,153 +1,61 @@
-# Documentation Officielle — LCMS Core
+# Documentation de LCMS Core
 
-Bienvenue dans l'espace documentaire de **LCMS Core** (Laravel Plugin-First CMS v2.0.0).
+LCMS Core est un CMS (système de gestion de contenu) construit avec Laravel. Son principe est simple : **le noyau ne fait presque rien, les extensions font tout le reste**.
 
----
+- Le **noyau** (`Core/`) démarre l'application, gère les comptes administrateurs, la sécurité et les extensions.
+- Les **extensions** (`Plugins/`) apportent les fonctionnalités : pages, blog, boutique, formulaires, menus, recherche, API…
+- Les **thèmes** (`themes/`) décident de l'apparence du site public.
 
-## 📑 Sommaire des Documents Disponibles
+Vous activez seulement ce dont vous avez besoin. Une extension désactivée ne charge aucun code et ses données restent intactes.
 
-| Document | Format | Description |
-|---|---|---|
-| [**Portail de Documentation Technique Complète**](./index.html) | HTML interactif | Guide complet avec recherche en temps réel : démarrage, architecture, guide de création d'extensions, moteur de thèmes, sécurité TOTP 2FA, contrôle d'accès RBAC, gestion des mises à jour Core et référence CLI. |
-| [**Guide de Dépannage Hébergement Mutualisé & `public_html`**](./TROUBLESHOOTING_PUBLIC_HTML.md) | Markdown | Guide pas-à-pas et matrice de décision pour configurer LCMS Core sur les serveurs mutualisés (cPanel, Plesk, etc.) où la racine Web est `public_html`. |
-| [**Instructions Permanentes d'Ingénierie**](../AGENTS.md) | Markdown | Règles d'architecture, directives d'isolation, exigences de sécurité et standards de qualité pour contributeurs et agents d'IA. |
-| [**Architecture & Décisions Structurantes (ADR)**](../IAdocs/decisions/) | Markdown | Registre complet des décisions d'architecture (ADR-0001 à ADR-0006). |
-| [**Spécification du Système de Mise à Jour Core**](../IAdocs/Update_System/) | Markdown | Spécifications, sécurité anti-Zip-Slip, schéma du manifeste `update.json` et rollback automatique. |
+## Par où commencer ?
 
----
+| Vous voulez… | Lisez |
+|---|---|
+| Installer LCMS Core sur votre ordinateur ou un serveur | [Installation](installation.md) |
+| Comprendre comment le CMS fonctionne | [Fonctionnement](fonctionnement.md) |
+| Utiliser le panneau d'administration | [Administration](administration.md) |
+| Connaître les extensions fournies et leurs fonctions | [Extensions officielles](extensions.md) |
+| Créer votre propre extension | [Créer une extension](creer-un-plugin.md) |
+| Créer ou personnaliser un thème | [Créer un thème](creer-un-theme.md) |
+| Retrouver une commande, un hook ou une variable `.env` | [Référence](reference.md) |
+| Connaître les protections de sécurité | [Sécurité](securite.md) |
+| Contribuer au code du noyau | [Contribuer](contribuer.md) |
+| Installer sur un hébergement mutualisé (`public_html`) | [Hébergement mutualisé](TROUBLESHOOTING_PUBLIC_HTML.md) |
 
-## 🏛️ Architecture et Principes Fondamentaux
-
-LCMS Core applique une stricte séparation en 4 couches d'ingénierie :
-
-1. **Noyau Minimal (*Lean Core* — `Core/`) :**
-   - Aucune logique métier (pas de blog, pages, formulaires ou boutiques codés en dur).
-   - Démarrage, découverte de manifestes, injection de dépendances (IoC).
-   - Résolution topologique des dépendances ordonnancée par l'algorithme de Kahn.
-   - Bus d'interception par Hooks (`Hook::filter()` et `Hook::action()`).
-   - Tolérance aux pannes (*Emergency Safe Mode* et mise en quarantaine automatique).
-   - Layout d'administration unifié sous AdminLTE 4 et Bootstrap 5.3.
-
-2. **Contrats Publics Stricts (`Core/Contracts/`) :**
-   - `PluginInterface` : Identifiant, nom, version et cycle de vie.
-   - `PluginManifestInterface` : Métadonnées validées, permissions, routes, autoload et exigences Composer (`getComposerRequirements()`).
-   - `HookSubscriberInterface` : Écouteurs d'actions et de filtres.
-   - `ThemeInterface` : Moteur de présentation et hiérarchie de surcharge Blade.
-   - `MediaStorageInterface` : Abstraction de persistance des médias.
-
-3. **Écosystème de 15 Extensions Autonomes (`Plugins/`) :**
-   - Chaque extension est étanche, possède son manifeste `plugin.json`, ses routes, modèles Eloquent, vues Blade, permissions et migrations isolées (`cms_plugin_migrations`).
-   - **Extensions incluses :** `pages`, `menus`, `media-library`, `seo`, `blog`, `commerce-lite`, `forms`, `blocks`, `i18n`, `search`, `newsletter`, `redirects`, `analytics`, `api-headless`, `demo-hello`.
-
-4. **Moteur de Thèmes Découplé (`themes/`) :**
-   - Thème de référence clair et minimal : `default-modern`.
-   - Thème hybride d'exception : `lumina-lifestyle` (Slow-Living Journal & Boutique artisanale avec design system terracotta & lin).
-   - Surcharge dynamique de vues Blade (*View Overriding*) sans toucher aux sources des plugins.
-
----
-
-## 🧩 Spécification du Manifeste `plugin.json`
-
-Tout plugin doit obligatoirement inclure à sa racine un fichier `plugin.json` validé par `ManifestValidator` :
-
-```json
-{
-  "id": "lcmscore.mon-plugin",
-  "name": "Mon Extension Métier",
-  "version": "1.0.0",
-  "description": "Description concise de l'extension",
-  "author": {
-    "name": "Auteur ou Organisation",
-    "email": "contact@exemple.com"
-  },
-  "compatibility": {
-    "php": "^8.3",
-    "cms": "^2.0"
-  },
-  "autoload": {
-    "psr-4": {
-      "Plugins\\MonPlugin\\": "src/"
-    }
-  },
-  "providers": [
-    "Plugins\\MonPlugin\\Providers\\MonPluginServiceProvider"
-  ],
-  "dependencies": {
-    "lcmscore.media-library": "^2.0"
-  },
-  "conflicts": [],
-  "requirements": {
-    "composer": {
-      "spatie/schema-org": "^4.0"
-    }
-  },
-  "permissions": [
-    {
-      "key": "mon_plugin.manage",
-      "label": "Gérer Mon Plugin"
-    }
-  ],
-  "routes": {
-    "web": "routes/web.php",
-    "api": "routes/api.php"
-  }
-}
-```
-
-### Prise en charge des Dépendances Composer (`requirements.composer`)
-
-Le bloc `requirements.composer` déclare les bibliothèques PHP requises au niveau de l'application hôte :
-- **Validation automatique :** Inspecté à la découverte par `ManifestValidator` et accessible via `$manifest->getComposerRequirements()`.
-- **Inspection Administrateur :** Sur la fiche de détail du plugin (`/admin/plugins/{id}`), l'encadré dédié **Composer Packages Requirements** vérifie en temps réel la présence du package via `\Composer\InstalledVersions::isInstalled($pkg)`.
-- **Statuts clairs :** Badge vert `Installed` si la dépendance est active ; badge d'avertissement avec recommandation directe (ex: `composer require spatie/schema-org`) si le package est manquant.
-
----
-
-## 💻 Commandes Artisan Principales
+## Démarrage en 5 minutes
 
 ```bash
-# Démonstration clé en main (Blog, Boutique, Pages, Menus, Formulaire, Blocs)
-php artisan lcms:seed-demo
-
-# Lister les extensions et leur statut
-php artisan cms:plugin:list
-
-# Activer ou désactiver une extension
-php artisan cms:plugin:enable lcmscore.commerce-lite
-php artisan cms:plugin:disable lcmscore.commerce-lite
-
-# Publier les assets des extensions et des thèmes
-php artisan cms:plugin:publish-assets --all
-php artisan cms:theme:publish-assets --all
-
-# Exécuter les seeders de plugins
-php artisan cms:plugin:seed --all
-
-# Mode de secours d'urgence (Emergency Safe Mode)
-php artisan cms:recovery:safe-mode --on
-php artisan cms:recovery:safe-mode --off
-
-# Sécurité 2FA CLI
-php artisan cms:security:enable-2fa admin@lcms.local
-php artisan cms:recovery:disable-2fa admin@lcms.local
+git clone https://github.com/elouafidev/lcms-core.git
+cd lcms-core
+composer run setup                 # dépendances, .env, base SQLite, migrations, compte admin
+php artisan cms:plugin:enable lcmscore.pages
+php artisan cms:plugin:enable lcmscore.blog
+php artisan serve
 ```
 
----
+Ouvrez ensuite <http://localhost:8000/admin> et connectez-vous avec `admin@lcms.local` / `Password123!`. Changez ce mot de passe immédiatement.
 
-## 🧪 Normes de Qualité et Tests
+## Ce que contient la version 2.0
 
-Avant toute livraison ou validation d'étape :
+- **Extensions isolées** : chaque extension a son manifeste `plugin.json`, ses routes, ses vues, ses tables et ses permissions. Seules les extensions actives sont chargées.
+- **Installation fiable** : versions et dépendances vérifiées avant toute installation ; une installation qui échoue est entièrement annulée ; une extension défaillante est mise en quarantaine sans faire tomber le site.
+- **Thèmes** : un thème peut remplacer n'importe quelle vue d'une extension sans toucher à son code.
+- **Administration** : interface AdminLTE 4, rôles et permissions (RBAC), double authentification (2FA), journal d'audit.
+- **Sécurité** : contenu HTML assaini contre le XSS, limitation de débit sur les formulaires, la recherche, l'API et la commande, jetons d'API uniquement dans l'en-tête `Authorization`.
+- **Mises à jour du noyau signées** : paquets ZIP signés (Ed25519), sauvegarde et retour arrière automatiques.
+- **Récupération d'urgence** : mode de secours qui désactive toutes les extensions en une commande.
+- **Qualité** : 626 tests automatisés, PHPStan niveau 8, intégration continue GitHub Actions.
 
-```bash
-# 1. Tests automatisés (626 tests)
-composer test
+## Versions requises
 
-# 2. Analyse statique (Niveau 8 strict)
-composer run analyse
+| Composant | Version |
+|---|---|
+| PHP | 8.3 ou plus récent |
+| Laravel | 13 (installé par Composer) |
+| Base de données | SQLite, MySQL, MariaDB ou PostgreSQL |
+| Node.js (seulement pour compiler les assets) | 20.19+ ou 22.12+ |
 
-# 3. Validation du style de code Laravel
-composer run lint
+## À propos de cette documentation
 
-# 4. Vulnérabilités connues des dépendances
-composer audit
-```
+Les pages sont écrites en Markdown dans le dossier [`docs/`](./) et lisibles directement sur GitHub. Les pages HTML du site de documentation sont générées à partir de ces fichiers avec `composer run docs` (voir [Contribuer](contribuer.md#documentation)).

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Créer une extension — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html" aria-current="page">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Créer une extension</h1>
+<p>Ce guide construit pas à pas une extension « Notes » (<code>acme.notes</code>) : une page publique qui liste des notes, et un écran d'administration pour les gérer. Vous verrez tout ce qu'une extension peut faire.</p>
+<blockquote>
+<p>Le plus rapide pour démarrer : copiez <code>Plugins/lcmscore.demo-hello</code>, renommez-la, puis adaptez-la en suivant ce guide.</p>
+</blockquote>
+<h2 id="les-règles-à-respecter"><a class="anchor" href="#les-règles-à-respecter" aria-hidden="true">#</a>Les règles à respecter</h2>
+<ol>
+<li><strong>Ne modifiez jamais <code>Core/</code></strong> ni une autre extension. Tout passe par votre dossier.</li>
+<li><strong>N'importez jamais les classes d'une autre extension.</strong> Utilisez les contrats de <code>Core/Contracts/</code> et les hooks.</li>
+<li><strong>Vos données vous appartiennent</strong> : créez vos propres tables avec vos propres migrations. Préfixez-les (<code>plugin_notes_…</code>) pour éviter les collisions.</li>
+<li><strong>Protégez chaque route d'administration</strong> par une permission.</li>
+<li><strong>N'affichez jamais de HTML saisi par un utilisateur avec <code>{!! !!}</code></strong> : utilisez <code>@safeHtml</code>.</li>
+<li>Code PHP 8.3, <code>declare(strict_types=1);</code>, types partout.</li>
+</ol>
+<h2 id="1-la-structure-du-dossier"><a class="anchor" href="#1-la-structure-du-dossier" aria-hidden="true">#</a>1. La structure du dossier</h2>
+<pre><code class="language-text">Plugins/acme.notes/
+├── plugin.json                         ← le manifeste (obligatoire)
+├── src/
+│   ├── Providers/NotesServiceProvider.php
+│   ├── Http/Controllers/NoteController.php
+│   ├── Http/Controllers/AdminNoteController.php
+│   └── Models/Note.php
+├── routes/web.php
+├── resources/
+│   ├── views/                          ← vues Blade (namespace « notes:: »)
+│   └── assets/                         ← CSS, JS, images publiés dans public/
+└── database/
+    ├── migrations/                     ← exécutées à l'installation
+    └── seeders/                        ← données d'exemple (facultatif)
+</code></pre>
+<p>Nommez le dossier comme l'identifiant de l'extension (<code>acme.notes</code>). C'est le nom que le CMS lui donne quand il l'installe depuis un ZIP.</p>
+<h2 id="2-le-manifeste-pluginjson"><a class="anchor" href="#2-le-manifeste-pluginjson" aria-hidden="true">#</a>2. Le manifeste <code>plugin.json</code></h2>
+<pre><code class="language-json">{
+    &quot;id&quot;: &quot;acme.notes&quot;,
+    &quot;name&quot;: &quot;Notes&quot;,
+    &quot;version&quot;: &quot;1.0.0&quot;,
+    &quot;description&quot;: &quot;Publie de courtes notes sur le site.&quot;,
+    &quot;author&quot;: { &quot;name&quot;: &quot;Acme&quot;, &quot;email&quot;: &quot;dev@acme.test&quot; },
+    &quot;compatibility&quot;: {
+        &quot;php&quot;: &quot;^8.3&quot;,
+        &quot;cms&quot;: &quot;^2.0&quot;
+    },
+    &quot;autoload&quot;: {
+        &quot;psr-4&quot;: { &quot;Acme\\Notes\\&quot;: &quot;src/&quot; }
+    },
+    &quot;providers&quot;: [
+        &quot;Acme\\Notes\\Providers\\NotesServiceProvider&quot;
+    ],
+    &quot;routes&quot;: { &quot;web&quot;: &quot;routes/web.php&quot; },
+    &quot;permissions&quot;: [
+        { &quot;key&quot;: &quot;notes.manage&quot;, &quot;label&quot;: &quot;Gérer les notes&quot;, &quot;group&quot;: &quot;notes&quot; }
+    ]
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Clé</th>
+<th>Obligatoire</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>oui</td>
+<td>Identifiant unique <code>vendeur.nom</code>, en minuscules : lettres, chiffres, <code>-</code> et <code>_</code> (ex. <code>acme.notes</code>).</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>oui</td>
+<td>Nom affiché.</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>oui</td>
+<td>Version au format SemVer (<code>1.0.0</code>, <code>2.1.0-beta.1</code>).</td>
+</tr>
+<tr>
+<td><code>description</code>, <code>author</code></td>
+<td>non</td>
+<td>Affichés dans l'administration.</td>
+</tr>
+<tr>
+<td><code>compatibility</code></td>
+<td>non</td>
+<td>Versions acceptées de <code>php</code>, <code>laravel</code> et <code>cms</code> (LCMS Core). Vérifiées avant l'installation et l'activation.</td>
+</tr>
+<tr>
+<td><code>autoload.psr-4</code></td>
+<td>non*</td>
+<td>Namespace → dossier. Ces classes ne sont chargeables que lorsque l'extension est active.</td>
+</tr>
+<tr>
+<td><code>providers</code></td>
+<td>non*</td>
+<td><em>Service providers</em> Laravel démarrés à chaque requête quand l'extension est active. Ils doivent appartenir à un namespace déclaré dans <code>autoload</code>.</td>
+</tr>
+<tr>
+<td><code>routes</code></td>
+<td>non</td>
+<td>Chemins des fichiers de routes. Ils sont contrôlés (pas de <code>..</code> ni de chemin absolu), mais <strong>c'est votre provider qui charge les routes</strong> (étape 4).</td>
+</tr>
+<tr>
+<td><code>permissions</code></td>
+<td>non</td>
+<td>Permissions créées à l'activation : <code>key</code>, <code>label</code>, et en option <code>description</code> et <code>group</code>.</td>
+</tr>
+<tr>
+<td><code>dependencies</code></td>
+<td>non</td>
+<td>Extensions obligatoires et leur version : <code>{&quot;lcmscore.media-library&quot;: &quot;^2.0&quot;}</code>.</td>
+</tr>
+<tr>
+<td><code>conflicts</code></td>
+<td>non</td>
+<td>Extensions incompatibles : <code>[&quot;acme.old-notes&quot;]</code>.</td>
+</tr>
+<tr>
+<td><code>suggests</code></td>
+<td>non</td>
+<td>Extensions facultatives avec lesquelles vous vous intégrez : <code>{&quot;lcmscore.search&quot;: &quot;^1.0&quot;}</code>.</td>
+</tr>
+<tr>
+<td><code>requirements.composer</code></td>
+<td>non</td>
+<td>Paquets Composer ou extensions PHP requis : <code>{&quot;spatie/schema-org&quot;: &quot;^4.0&quot;, &quot;ext-gd&quot;: &quot;*&quot;}</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>* Une extension sans code PHP est possible, mais en pratique vous aurez toujours un provider.</p>
+<p>Le manifeste est refusé dès la découverte si un champ obligatoire manque, si l'identifiant ou une version est invalide, si un chemin sort du dossier de l'extension, ou si l'extension se cite elle-même dans ses dépendances.</p>
+<h2 id="3-le-modèle-et-la-migration"><a class="anchor" href="#3-le-modèle-et-la-migration" aria-hidden="true">#</a>3. Le modèle et la migration</h2>
+<p><code>database/migrations/2026_01_01_000001_create_plugin_notes_table.php</code> :</p>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('plugin_notes', function (Blueprint $table): void {
+            $table-&gt;id();
+            $table-&gt;string('title');
+            $table-&gt;string('slug')-&gt;unique();
+            $table-&gt;text('body');
+            $table-&gt;boolean('is_published')-&gt;default(false);
+            $table-&gt;timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('plugin_notes');
+    }
+};
+</code></pre>
+<ul>
+<li>Les migrations sont exécutées à l'<strong>installation</strong>. Si l'une échoue, les précédentes sont annulées.</li>
+<li>Écrivez toujours une méthode <code>down()</code> : elle sert à la désinstallation avec purge et à l'annulation.</li>
+<li>Pour une nouvelle version, ajoutez une <strong>nouvelle</strong> migration ; ne modifiez pas une migration déjà publiée.</li>
+</ul>
+<p><code>src/Models/Note.php</code> :</p>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+namespace Acme\Notes\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Note extends Model
+{
+    protected $table = 'plugin_notes';
+
+    protected $fillable = ['title', 'slug', 'body', 'is_published'];
+
+    protected $casts = ['is_published' =&gt; 'boolean'];
+}
+</code></pre>
+<h2 id="4-le-service-provider"><a class="anchor" href="#4-le-service-provider" aria-hidden="true">#</a>4. Le service provider</h2>
+<p>C'est le point d'entrée de votre extension. Il charge vos vues et vos routes, et vous y branchez vos menus, hooks et fournisseurs de contenu.</p>
+<p><code>src/Providers/NotesServiceProvider.php</code> :</p>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+namespace Acme\Notes\Providers;
+
+use Core\Admin\NavigationRegistry;
+use Illuminate\Support\ServiceProvider;
+
+class NotesServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // Vos liaisons dans le conteneur ($this-&gt;app-&gt;singleton(...)).
+    }
+
+    public function boot(): void
+    {
+        $root = dirname(__DIR__, 2);
+
+        $this-&gt;loadViewsFrom($root.'/resources/views', 'notes');   // view('notes::index')
+        $this-&gt;loadRoutesFrom($root.'/routes/web.php');
+
+        // Lien dans le menu d'administration (section « Extensions &amp; Modules »).
+        $this-&gt;app-&gt;make(NavigationRegistry::class)-&gt;registerItem(
+            id: 'notes',
+            label: 'Notes',
+            url: '/admin/notes',
+            icon: 'bi bi-journal-text',   // icône Bootstrap Icons
+            priority: 60,                 // plus petit = plus haut dans le menu
+            permission: 'notes.manage',   // masqué sans cette permission
+            pluginId: 'acme.notes',
+        );
+    }
+}
+</code></pre>
+<h2 id="5-les-routes"><a class="anchor" href="#5-les-routes" aria-hidden="true">#</a>5. Les routes</h2>
+<p><code>routes/web.php</code> :</p>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+use Acme\Notes\Http\Controllers\AdminNoteController;
+use Acme\Notes\Http\Controllers\NoteController;
+use Illuminate\Support\Facades\Route;
+
+// Site public
+Route::middleware('web')-&gt;get('/notes', [NoteController::class, 'index'])-&gt;name('notes.index');
+
+// Administration : les 4 middlewares sont obligatoires
+Route::middleware(['web', 'auth', 'admin.access', 'permission:notes.manage'])
+    -&gt;prefix('admin/notes')
+    -&gt;name('admin.notes.')
+    -&gt;group(function (): void {
+        Route::get('/', [AdminNoteController::class, 'index'])-&gt;name('index');
+        Route::post('/', [AdminNoteController::class, 'store'])-&gt;name('store');
+        Route::delete('/{id}', [AdminNoteController::class, 'destroy'])-&gt;name('destroy');
+    });
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Middleware</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>web</code></td>
+<td>Session, cookies, protection CSRF.</td>
+</tr>
+<tr>
+<td><code>auth</code></td>
+<td>Utilisateur connecté.</td>
+</tr>
+<tr>
+<td><code>admin.access</code></td>
+<td>Compte actif avec au moins une permission.</td>
+</tr>
+<tr>
+<td><code>permission:notes.manage</code></td>
+<td>La permission précise de l'action.</td>
+</tr>
+</tbody>
+</table>
+<p>Pour les extensions officielles, le test <code>tests/Architecture/AdminRoutesAuthorizationTest.php</code> vérifie que chaque route <code>/admin</code> porte ces protections. Ajoutez le même contrôle dans les tests de votre extension.</p>
+<p>Pour une route publique qui reçoit des envois (formulaire, vote, commentaire…), ajoutez une limite de débit fournie par le noyau :</p>
+<pre><code class="language-php">Route::middleware(['web', 'throttle:cms-submit'])-&gt;post('/notes/{id}/like', ...);
+</code></pre>
+<p>Limiteurs disponibles : <code>cms-submit</code> (envois), <code>cms-search</code> (recherche), <code>cms-api</code> (API), <code>cms-checkout</code> (commande).</p>
+<h2 id="6-les-contrôleurs-et-les-vues"><a class="anchor" href="#6-les-contrôleurs-et-les-vues" aria-hidden="true">#</a>6. Les contrôleurs et les vues</h2>
+<p><code>src/Http/Controllers/NoteController.php</code> :</p>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+namespace Acme\Notes\Http\Controllers;
+
+use Acme\Notes\Models\Note;
+use Illuminate\Contracts\View\View;
+use Illuminate\Routing\Controller;
+
+class NoteController extends Controller
+{
+    public function index(): View
+    {
+        return view('notes::index', [
+            'notes' =&gt; Note::query()-&gt;where('is_published', true)-&gt;latest()-&gt;get(),
+        ]);
+    }
+}
+</code></pre>
+<p><code>resources/views/index.blade.php</code> (page publique). Votre vue doit fonctionner <strong>même sans thème actif</strong> : écrivez une page HTML complète, avec le hook <code>cms.head</code> pour que les autres extensions (SEO, i18n…) puissent compléter <code>&lt;head&gt;</code> :</p>
+<pre><code class="language-blade">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;{{ app()-&gt;getLocale() }}&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot;&gt;
+    &lt;title&gt;Notes&lt;/title&gt;
+    {!! \Core\Hooks\Facades\Hook::filter('cms.head', '') !!}
+&lt;/head&gt;
+&lt;body&gt;
+    @foreach ($notes as $note)
+        &lt;article&gt;
+            &lt;h2&gt;{{ $note-&gt;title }}&lt;/h2&gt;
+            @safeHtml($note-&gt;body)
+        &lt;/article&gt;
+    @endforeach
+    {!! \Core\Hooks\Facades\Hook::filter('cms.footer', '') !!}
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<p>Un thème peut ensuite remplacer cette vue pour l'intégrer à sa mise en page, en créant <code>views/plugins/notes/index.blade.php</code> qui commence par <code>@extends('theme::layouts.app')</code> (voir <a href="creer-un-theme.html#4-remplacer-la-vue-dune-extension">Créer un thème</a>).</p>
+<p>Pour un écran d'administration, utilisez la mise en page du noyau :</p>
+<pre><code class="language-blade">@extends('core::admin.layouts.app')
+
+@section('title', 'Notes — Administration')
+
+@section('content')
+    {{-- Bootstrap 5 et AdminLTE 4 sont disponibles --}}
+@endsection
+</code></pre>
+<p>Afficher du contenu en toute sécurité :</p>
+<table>
+<thead>
+<tr>
+<th>À afficher</th>
+<th>Écrivez</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Du texte</td>
+<td><code>{{ $texte }}</code> (échappé automatiquement)</td>
+</tr>
+<tr>
+<td>Du HTML saisi dans un éditeur</td>
+<td><code>@safeHtml($html)</code></td>
+</tr>
+<tr>
+<td>Du HTML libre avec styles</td>
+<td><code>@safeCustomHtml($html)</code></td>
+</tr>
+<tr>
+<td>Une URL saisie par l'utilisateur</td>
+<td><code>href=&quot;@safeUrl($url)&quot;</code></td>
+</tr>
+</tbody>
+</table>
+<p>Pour assainir à l'enregistrement, injectez <code>Core\Contracts\ContentSanitizerInterface</code> dans votre contrôleur et appelez <code>sanitizeRichText($html)</code>.</p>
+<h2 id="7-les-assets-css-js-images"><a class="anchor" href="#7-les-assets-css-js-images" aria-hidden="true">#</a>7. Les assets (CSS, JS, images)</h2>
+<p>Placez vos fichiers dans <code>resources/assets/</code>. Ils sont copiés dans <code>public/vendor/plugins/acme.notes/</code> à l'activation (ou avec <code>php artisan cms:plugin:publish-assets acme.notes</code>). Dans une vue :</p>
+<pre><code class="language-blade">&lt;link rel=&quot;stylesheet&quot; href=&quot;{{ \Core\Assets\PluginAssetManager::url('acme.notes', 'css/notes.css') }}&quot;&gt;
+</code></pre>
+<h2 id="8-proposer-du-contenu-à-la-recherche-et-à-lapi"><a class="anchor" href="#8-proposer-du-contenu-à-la-recherche-et-à-lapi" aria-hidden="true">#</a>8. Proposer du contenu à la recherche et à l'API</h2>
+<p>Votre extension peut apparaître dans la recherche du site et dans l'API REST, sans que ces extensions vous connaissent. Implémentez les contrats du noyau :</p>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+namespace Acme\Notes\Content;
+
+use Acme\Notes\Models\Note;
+use Core\Contracts\Content\ContentCollection;
+use Core\Contracts\Content\SearchableItem;
+use Core\Contracts\ContentSanitizerInterface;
+use Core\Contracts\HeadlessContentProviderInterface;
+use Core\Contracts\SearchableProviderInterface;
+
+class NotesContentProvider implements SearchableProviderInterface, HeadlessContentProviderInterface
+{
+    public function __construct(private readonly ContentSanitizerInterface $sanitizer) {}
+
+    // --- Recherche (lcmscore.search) ---
+
+    public function searchableType(): string
+    {
+        return 'note';            // valeur de filtre stable
+    }
+
+    public function searchableLabel(): string
+    {
+        return 'Note';            // libellé affiché
+    }
+
+    public function search(string $term, int $limit): array
+    {
+        $items = [];
+        $notes = Note::query()
+            -&gt;where('is_published', true)
+            -&gt;where('title', 'like', '%'.$term.'%')
+            -&gt;take($limit)
+            -&gt;get();
+
+        foreach ($notes as $note) {
+            $items[] = new SearchableItem(
+                title: $note-&gt;title,
+                url: '/notes#'.$note-&gt;slug,
+                text: $note-&gt;body,
+                date: $note-&gt;created_at,
+            );
+        }
+
+        return $items;
+    }
+
+    // --- API REST (lcmscore.api-headless) : /api/v1/content/notes ---
+
+    public function collection(): string
+    {
+        return 'notes';           // segment d'URL
+    }
+
+    public function collectionLabel(): string
+    {
+        return 'Notes';
+    }
+
+    public function list(array $filters, int $page): ?ContentCollection
+    {
+        $paginator = Note::query()-&gt;where('is_published', true)-&gt;latest('id')
+            -&gt;paginate(15, ['*'], 'page', $page);
+
+        return new ContentCollection(
+            items: array_map(fn (Note $n): array =&gt; $this-&gt;serialize($n), $paginator-&gt;items()),
+            currentPage: $paginator-&gt;currentPage(),
+            lastPage: $paginator-&gt;lastPage(),
+            total: $paginator-&gt;total(),
+        );
+    }
+
+    public function find(string $slug): ?array
+    {
+        $note = Note::query()-&gt;where('slug', $slug)-&gt;where('is_published', true)-&gt;first();
+
+        return $note === null ? null : $this-&gt;serialize($note);
+    }
+
+    /** @return array&lt;string, mixed&gt; */
+    private function serialize(Note $note): array
+    {
+        return [
+            'title' =&gt; $note-&gt;title,
+            'slug' =&gt; $note-&gt;slug,
+            'body' =&gt; $this-&gt;sanitizer-&gt;sanitizeRichText($note-&gt;body), // jamais de HTML brut
+            'created_at' =&gt; $note-&gt;created_at?-&gt;toIso8601String(),
+        ];
+    }
+}
+</code></pre>
+<p>Puis enregistrez-le dans le <code>boot()</code> de votre provider :</p>
+<pre><code class="language-php">use Core\Contracts\ContentProviderRegistryInterface;
+
+$registry = $this-&gt;app-&gt;make(ContentProviderRegistryInterface::class);
+$registry-&gt;registerSearchable('acme.notes', NotesContentProvider::class);
+$registry-&gt;registerHeadless('acme.notes', NotesContentProvider::class);
+</code></pre>
+<p>Ne renvoyez que du contenu <strong>publié</strong>, et assainissez le HTML que vous exposez. Quand votre extension est désactivée, ses fournisseurs disparaissent automatiquement. Exemples complets : <code>Plugins/lcmscore.pages/src/Content/</code> et <code>Plugins/lcmscore.blog/src/Content/</code>.</p>
+<h2 id="9-utiliser-les-hooks"><a class="anchor" href="#9-utiliser-les-hooks" aria-hidden="true">#</a>9. Utiliser les hooks</h2>
+<p>Ajouter quelque chose dans <code>&lt;head&gt;</code> de toutes les pages :</p>
+<pre><code class="language-php">use Core\Hooks\HookManager;
+
+$this-&gt;app-&gt;make(HookManager::class)-&gt;addFilter('cms.head', function (string $html): string {
+    return $html.'&lt;meta name=&quot;notes&quot; content=&quot;actif&quot;&gt;';
+}, 30); // priorité : plus petit = plus tôt (20 par défaut)
+</code></pre>
+<p>Pour regrouper plusieurs abonnements dans une classe, implémentez <code>Core\Contracts\HookSubscriberInterface</code> puis appelez <code>-&gt;addSubscriber(new MonAbonne())</code>. Exemple : <code>Plugins/lcmscore.seo/src/Subscribers/SeoHookSubscriber.php</code>.</p>
+<p>Vous pouvez aussi créer vos propres hooks pour permettre à d'autres extensions de modifier votre comportement :</p>
+<pre><code class="language-php">$titre = $hooks-&gt;applyFilter('notes.title', $note-&gt;title, $note);
+$hooks-&gt;doAction('notes.created', $note);
+</code></pre>
+<p>Liste des hooks existants : <a href="reference.html#hooks">Référence → Hooks</a>.</p>
+<h2 id="10-directive-blade-pour-les-thèmes"><a class="anchor" href="#10-directive-blade-pour-les-thèmes" aria-hidden="true">#</a>10. Directive Blade pour les thèmes</h2>
+<p>Pour qu'un thème affiche vos notes n'importe où :</p>
+<pre><code class="language-php">use Illuminate\Support\Facades\Blade;
+
+Blade::directive('latestNotes', fn (string $limit): string =&gt;
+    &quot;&lt;?php echo view('notes::components.latest', ['limit' =&gt; {$limit}])-&gt;render(); ?&gt;&quot;);
+</code></pre>
+<p>Un thème écrit alors <code>@latestNotes(3)</code>. Pensez à documenter vos directives : un thème ne doit les utiliser que si votre extension est active.</p>
+<h2 id="11-données-dexemple-seeders"><a class="anchor" href="#11-données-dexemple-seeders" aria-hidden="true">#</a>11. Données d'exemple (seeders)</h2>
+<p>Créez <code>database/seeders/DatabaseSeeder.php</code> (une classe qui étend <code>Illuminate\Database\Seeder</code>). Les seeders ne sont <strong>jamais</strong> lancés automatiquement :</p>
+<pre><code class="language-bash">php artisan cms:plugin:seed acme.notes      # cette extension
+php artisan cms:plugin:seed --all           # toutes les extensions actives
+</code></pre>
+<p>S'il n'existe pas de <code>DatabaseSeeder.php</code>, tous les fichiers du dossier sont exécutés par ordre alphabétique.</p>
+<h2 id="12-tester-votre-extension"><a class="anchor" href="#12-tester-votre-extension" aria-hidden="true">#</a>12. Tester votre extension</h2>
+<pre><code class="language-bash">php artisan cms:plugin:cache                # rafraîchit la liste des extensions
+php artisan cms:plugin:list                 # votre extension doit apparaître (AVAILABLE)
+php artisan cms:plugin:enable acme.notes    # installe et active
+php artisan serve                           # ouvrez /notes et /admin/notes
+</code></pre>
+<p>En cas de refus, le message indique la cause (manifeste invalide, version, dépendance…). Si l'extension plante au démarrage, elle passe en <strong>Quarantaine</strong> et l'erreur est visible dans <em>Gestion des Plugins</em> et dans <code>storage/logs/laravel.log</code>.</p>
+<p>Écrivez des tests automatisés dans <code>tests/Feature/</code> (PHPUnit). Inspirez-vous des tests existants, par exemple <code>tests/Feature/Plugins/</code>.</p>
+<h2 id="13-distribuer-votre-extension"><a class="anchor" href="#13-distribuer-votre-extension" aria-hidden="true">#</a>13. Distribuer votre extension</h2>
+<p>Créez une archive ZIP contenant le dossier de l'extension (avec <code>plugin.json</code>) :</p>
+<pre><code class="language-bash">cd Plugins
+zip -r acme.notes-1.0.0.zip acme.notes
+</code></pre>
+<p>Elle s'installe via <em>Gestion des Plugins → Importer une extension (.zip)</em> (Super Administrateur). L'archive est refusée si :</p>
+<ul>
+<li>elle ne contient pas de <code>plugin.json</code> valide ;</li>
+<li>un chemin tente de sortir du dossier (<code>../</code>) ;</li>
+<li>elle contient des fichiers exécutables (<code>.exe</code>, <code>.sh</code>, <code>.bat</code>, <code>.cmd</code>, <code>.phar</code>, <code>.phtml</code>, <code>.bin</code>, <code>.msi</code>, <code>.dll</code>, <code>.so</code>, <code>.com</code>, <code>.vbs</code>) ;</li>
+<li>elle dépasse 5 000 fichiers ou 100 Mio décompressés (réglable).</li>
+</ul>
+<p>Pour une mise à jour, augmentez <code>version</code>, ajoutez vos nouvelles migrations, puis importez le ZIP en cochant <em>Écraser si existant</em>.</p>
+<h2 id="liste-de-contrôle-avant-publication"><a class="anchor" href="#liste-de-contrôle-avant-publication" aria-hidden="true">#</a>Liste de contrôle avant publication</h2>
+<ul>
+<li><input disabled="" type="checkbox"> <code>plugin.json</code> valide, version augmentée.</li>
+<li><input disabled="" type="checkbox"> Toutes les routes <code>/admin</code> protégées par <code>web</code>, <code>auth</code>, <code>admin.access</code> et <code>permission:…</code>.</li>
+<li><input disabled="" type="checkbox"> Routes publiques d'envoi limitées par <code>throttle:cms-submit</code>.</li>
+<li><input disabled="" type="checkbox"> Aucun <code>{!! !!}</code> sur du contenu saisi par un utilisateur.</li>
+<li><input disabled="" type="checkbox"> Aucune classe d'une autre extension importée.</li>
+<li><input disabled="" type="checkbox"> Tables préfixées, chaque migration a sa méthode <code>down()</code>.</li>
+<li><input disabled="" type="checkbox"> Testée : activation, désactivation, réactivation, désinstallation avec et sans purge.</li>
+</ul>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/creer-un-plugin.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

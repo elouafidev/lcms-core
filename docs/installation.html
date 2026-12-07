@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Installation — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html" aria-current="page">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Installation</h1>
+<p>Cette page explique comment installer LCMS Core, se connecter la première fois, activer des extensions, puis mettre le site en production et le mettre à jour.</p>
+<h2 id="1-prérequis"><a class="anchor" href="#1-prérequis" aria-hidden="true">#</a>1. Prérequis</h2>
+<ul>
+<li><strong>PHP 8.3</strong> ou plus récent, avec les extensions <code>mbstring</code>, <code>xml</code>, <code>curl</code>, <code>zip</code>, <code>intl</code>, <code>gd</code>, <code>fileinfo</code>, <code>sqlite3</code> et <code>pdo_sqlite</code> (ou le pilote PDO de votre base).</li>
+<li><strong>Composer 2</strong>.</li>
+<li><strong>Une base de données</strong> : SQLite (par défaut, rien à installer), MySQL, MariaDB ou PostgreSQL.</li>
+<li><strong>Node.js 20.19+ ou 22.12+</strong> si vous voulez recompiler les assets de l'administration (<code>npm run build</code>). Ce n'est pas nécessaire pour faire tourner le site.</li>
+</ul>
+<p>Vérifiez votre version de PHP :</p>
+<pre><code class="language-bash">php -v
+php -m        # liste les extensions installées
+</code></pre>
+<h2 id="2-installer"><a class="anchor" href="#2-installer" aria-hidden="true">#</a>2. Installer</h2>
+<h3 id="méthode-a--depuis-github-recommandée-pour-développer"><a class="anchor" href="#méthode-a--depuis-github-recommandée-pour-développer" aria-hidden="true">#</a>Méthode A : depuis GitHub (recommandée pour développer)</h3>
+<pre><code class="language-bash">git clone https://github.com/elouafidev/lcms-core.git
+cd lcms-core
+composer run setup
+</code></pre>
+<p><code>composer run setup</code> fait tout, dans cet ordre :</p>
+<ol>
+<li>installe les dépendances PHP ;</li>
+<li>copie <code>.env.example</code> en <code>.env</code> et génère la clé de l'application ;</li>
+<li>crée la base SQLite <code>database/database.sqlite</code> ;</li>
+<li>exécute les migrations ;</li>
+<li>crée les rôles et le compte super administrateur ;</li>
+<li>installe les dépendances npm et compile les assets (<code>npm run build</code>).</li>
+</ol>
+<blockquote>
+<p>Si l'étape npm échoue (Node.js trop ancien), le site fonctionne quand même : les assets compilés ne servent qu'à certaines pages. Mettez Node.js à jour puis relancez <code>npm install &amp;&amp; npm run build</code>.</p>
+</blockquote>
+<h3 id="méthode-b--avec-composer-packagist"><a class="anchor" href="#méthode-b--avec-composer-packagist" aria-hidden="true">#</a>Méthode B : avec Composer (Packagist)</h3>
+<pre><code class="language-bash">composer create-project elouafidev/lcms-core mon-site
+cd mon-site
+</code></pre>
+<p>Composer crée <code>.env</code>, génère la clé, crée la base SQLite, lance les migrations et le seeder.</p>
+<h3 id="utiliser-mysql-mariadb-ou-postgresql"><a class="anchor" href="#utiliser-mysql-mariadb-ou-postgresql" aria-hidden="true">#</a>Utiliser MySQL, MariaDB ou PostgreSQL</h3>
+<p>Créez une base vide, puis modifiez <code>.env</code> :</p>
+<pre><code class="language-dotenv">DB_CONNECTION=mysql        # ou mariadb, pgsql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=lcms
+DB_USERNAME=lcms
+DB_PASSWORD=votre-mot-de-passe
+</code></pre>
+<p>Puis :</p>
+<pre><code class="language-bash">php artisan migrate
+php artisan db:seed
+</code></pre>
+<h2 id="3-lancer-le-site"><a class="anchor" href="#3-lancer-le-site" aria-hidden="true">#</a>3. Lancer le site</h2>
+<pre><code class="language-bash">php artisan serve
+</code></pre>
+<ul>
+<li>Site public : <a href="http://localhost:8000">http://localhost:8000</a></li>
+<li>Administration : <a href="http://localhost:8000/admin">http://localhost:8000/admin</a></li>
+</ul>
+<h2 id="4-première-connexion"><a class="anchor" href="#4-première-connexion" aria-hidden="true">#</a>4. Première connexion</h2>
+<table>
+<thead>
+<tr>
+<th>Champ</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E-mail</td>
+<td><code>admin@lcms.local</code></td>
+</tr>
+<tr>
+<td>Mot de passe</td>
+<td><code>Password123!</code></td>
+</tr>
+<tr>
+<td>Rôle</td>
+<td>Super Administrateur (tous les droits)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Changez ce mot de passe tout de suite</strong> dans <em>Paramètres → Paramètres généraux</em>. Activez aussi la double authentification (2FA) sur ce compte.</p>
+</blockquote>
+<p>L'inscription publique est fermée par défaut. Pour l'ouvrir, mettez <code>CMS_REGISTRATION_ENABLED=true</code> dans <code>.env</code>. Un compte inscrit n'a aucun rôle, donc aucun accès à l'administration tant qu'un administrateur ne lui en donne pas un.</p>
+<h2 id="5-activer-des-extensions"><a class="anchor" href="#5-activer-des-extensions" aria-hidden="true">#</a>5. Activer des extensions</h2>
+<p>Après l'installation, <strong>aucune extension n'est active</strong> : le site ne contient que le noyau. Activez celles dont vous avez besoin.</p>
+<p>Depuis l'administration : menu <strong>Gestion des Plugins</strong>, puis bouton <strong>Activer</strong> sur la ligne de l'extension (elle est installée automatiquement si besoin).</p>
+<p>Ou en ligne de commande :</p>
+<pre><code class="language-bash">php artisan cms:plugin:list                       # voir toutes les extensions et leur état
+php artisan cms:plugin:enable lcmscore.pages      # installe (si besoin) puis active
+php artisan cms:plugin:enable lcmscore.menus
+php artisan cms:plugin:enable lcmscore.blog
+</code></pre>
+<p>La liste complète est dans <a href="extensions.html">Extensions officielles</a>.</p>
+<p>Les permissions d'une extension (par exemple <code>blog.posts.manage</code>) sont créées à son activation. Le Super Administrateur a toujours tous les droits ; pour les autres rôles, cochez les nouvelles permissions dans <em>Paramètres → Rôles</em>.</p>
+<h2 id="6-charger-le-site-de-démonstration-facultatif"><a class="anchor" href="#6-charger-le-site-de-démonstration-facultatif" aria-hidden="true">#</a>6. Charger le site de démonstration (facultatif)</h2>
+<p>Le site de démonstration « Lumina Lifestyle » contient un magazine, une boutique, des pages, des menus, un formulaire et des blocs. Activez d'abord les extensions qu'il remplit, puis lancez la commande :</p>
+<pre><code class="language-bash">php artisan cms:plugin:enable lcmscore.i18n
+php artisan cms:plugin:enable lcmscore.menus
+php artisan cms:plugin:enable lcmscore.forms
+php artisan cms:plugin:enable lcmscore.blocks
+php artisan cms:plugin:enable lcmscore.pages
+php artisan cms:plugin:enable lcmscore.blog
+php artisan cms:plugin:enable lcmscore.commerce-lite
+php artisan cms:plugin:enable lcmscore.newsletter
+php artisan cms:plugin:enable lcmscore.analytics
+
+php artisan lcms:seed-demo
+</code></pre>
+<p>La commande remplit les extensions actives (les autres sont ignorées) et active le thème <code>lumina-lifestyle</code>.</p>
+<h2 id="7-mettre-en-production"><a class="anchor" href="#7-mettre-en-production" aria-hidden="true">#</a>7. Mettre en production</h2>
+<h3 id="configuration-env"><a class="anchor" href="#configuration-env" aria-hidden="true">#</a>Configuration <code>.env</code></h3>
+<pre><code class="language-dotenv">APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://www.mon-site.fr
+
+MAIL_MAILER=smtp           # ou configurez le SMTP dans Paramètres → Paramètres du site
+</code></pre>
+<p>Ne mettez jamais <code>APP_DEBUG=true</code> en production : les pages d'erreur afficheraient des informations sensibles.</p>
+<h3 id="commandes-de-déploiement"><a class="anchor" href="#commandes-de-déploiement" aria-hidden="true">#</a>Commandes de déploiement</h3>
+<pre><code class="language-bash">composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan storage:link                    # rend /storage accessible (médias)
+php artisan cms:theme:publish-assets --all  # copie les CSS/images des thèmes dans public/
+php artisan cms:plugin:publish-assets --all # idem pour les extensions
+php artisan optimize                        # met en cache config, routes, vues et extensions
+</code></pre>
+<p><code>php artisan optimize</code> inclut <code>cms:plugin:cache</code> : la liste des extensions est lue depuis un fichier au lieu de rescanner <code>Plugins/</code> à chaque requête. Le cache est réécrit automatiquement quand vous installez, activez ou supprimez une extension depuis l'administration.</p>
+<h3 id="serveur-web"><a class="anchor" href="#serveur-web" aria-hidden="true">#</a>Serveur web</h3>
+<ul>
+<li>La racine web doit pointer sur le dossier <strong><code>public/</code></strong>, jamais sur la racine du projet.</li>
+<li>Les dossiers <code>storage/</code> et <code>bootstrap/cache/</code> doivent être accessibles en écriture par le serveur web.</li>
+<li>Sur un hébergement mutualisé avec un dossier <code>public_html</code>, suivez <a href="TROUBLESHOOTING_PUBLIC_HTML.html">ce guide</a>.</li>
+</ul>
+<h3 id="derrière-un-proxy-ou-un-cdn"><a class="anchor" href="#derrière-un-proxy-ou-un-cdn" aria-hidden="true">#</a>Derrière un proxy ou un CDN</h3>
+<p>La limitation de débit (formulaires, recherche, API, commande) compte les requêtes par adresse IP. Derrière un proxy (Cloudflare, load balancer, Nginx en frontal), déclarez-le dans <code>bootstrap/app.php</code>, sinon tous les visiteurs partageront la même IP :</p>
+<pre><code class="language-php">-&gt;withMiddleware(function (Middleware $middleware): void {
+    $middleware-&gt;trustProxies(at: ['10.0.0.0/8']); // adresses de vos proxys
+})
+</code></pre>
+<h2 id="8-mettre-à-jour"><a class="anchor" href="#8-mettre-à-jour" aria-hidden="true">#</a>8. Mettre à jour</h2>
+<h3 id="avec-git-et-composer"><a class="anchor" href="#avec-git-et-composer" aria-hidden="true">#</a>Avec Git et Composer</h3>
+<pre><code class="language-bash">git pull origin main
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan db:seed --class=RoleSeeder --force   # ajoute les nouvelles permissions du noyau
+php artisan cms:theme:publish-assets --all
+php artisan optimize
+</code></pre>
+<h3 id="avec-un-paquet-zip-signé-sans-ssh"><a class="anchor" href="#avec-un-paquet-zip-signé-sans-ssh" aria-hidden="true">#</a>Avec un paquet ZIP signé (sans SSH)</h3>
+<p>Dans <em>Paramètres → Mise à jour</em>, un super administrateur peut envoyer un paquet de mise à jour. Le paquet doit être <strong>signé</strong> par une clé dont la clé publique figure dans <code>CMS_UPDATE_PUBLIC_KEYS</code>, et sa version doit être <strong>plus récente</strong> que la version installée. Le site passe en maintenance, la base et les fichiers sont sauvegardés, puis restaurés automatiquement en cas d'échec. Voir <a href="securite.html#mises-%C3%A0-jour-du-noyau-sign%C3%A9es">Sécurité → Mises à jour signées</a>.</p>
+<h2 id="9-problèmes-fréquents"><a class="anchor" href="#9-problèmes-fréquents" aria-hidden="true">#</a>9. Problèmes fréquents</h2>
+<table>
+<thead>
+<tr>
+<th>Problème</th>
+<th>Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Le site affiche une erreur après l'activation d'une extension</td>
+<td><code>php artisan cms:recovery:safe-mode --on</code> désactive toutes les extensions le temps de corriger. <code>--off</code> pour revenir.</td>
+</tr>
+<tr>
+<td>Une extension copiée à la main n'apparaît pas</td>
+<td>Ouvrez la page <em>Gestion des Plugins</em> de l'administration ou lancez <code>php artisan cms:plugin:cache</code>.</td>
+</tr>
+<tr>
+<td>CSS ou images d'un thème introuvables (404)</td>
+<td><code>php artisan cms:theme:publish-assets --all</code></td>
+</tr>
+<tr>
+<td>Images de la médiathèque introuvables (404)</td>
+<td><code>php artisan storage:link</code> (ou <em>Paramètres du site → Stockage</em>)</td>
+</tr>
+<tr>
+<td>Compte bloqué par la 2FA (téléphone perdu)</td>
+<td><code>php artisan cms:recovery:disable-2fa admin@lcms.local</code></td>
+</tr>
+<tr>
+<td>Modifications de configuration ignorées</td>
+<td><code>php artisan optimize:clear</code></td>
+</tr>
+<tr>
+<td>Erreur <code>429 Too Many Requests</code></td>
+<td>Limite de débit atteinte ; attendez une minute ou augmentez <code>CMS_RATE_LIMIT_*</code> dans <code>.env</code>.</td>
+</tr>
+</tbody>
+</table>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/installation.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

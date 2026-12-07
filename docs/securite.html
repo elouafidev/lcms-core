@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sécurité — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html" aria-current="page">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Sécurité</h1>
+<p>Cette page résume les protections intégrées à LCMS Core et les bonnes pratiques pour les administrateurs et les développeurs.</p>
+<h2 id="pour-les-administrateurs"><a class="anchor" href="#pour-les-administrateurs" aria-hidden="true">#</a>Pour les administrateurs</h2>
+<h3 id="avant-la-mise-en-ligne"><a class="anchor" href="#avant-la-mise-en-ligne" aria-hidden="true">#</a>Avant la mise en ligne</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Changer le mot de passe de <code>admin@lcms.local</code> (ou supprimer ce compte après en avoir créé un autre).</li>
+<li><input disabled="" type="checkbox"> Activer la double authentification (2FA) sur tous les comptes administrateurs.</li>
+<li><input disabled="" type="checkbox"> <code>APP_ENV=production</code> et <code>APP_DEBUG=false</code> dans <code>.env</code>.</li>
+<li><input disabled="" type="checkbox"> La racine du serveur web pointe sur <code>public/</code>.</li>
+<li><input disabled="" type="checkbox"> Déclarer vos proxys si le site est derrière un CDN ou un load balancer (voir <a href="installation.html#derri%C3%A8re-un-proxy-ou-un-cdn">Installation</a>).</li>
+<li><input disabled="" type="checkbox"> Donner à chaque personne le rôle le plus limité possible.</li>
+<li><input disabled="" type="checkbox"> N'importer que des extensions et thèmes de confiance : une extension exécute du code PHP sur votre serveur.</li>
+</ul>
+<h3 id="accès-à-ladministration"><a class="anchor" href="#accès-à-ladministration" aria-hidden="true">#</a>Accès à l'administration</h3>
+<ul>
+<li>Inscription publique <strong>fermée</strong> par défaut (<code>CMS_REGISTRATION_ENABLED=false</code>). Un compte inscrit n'a aucun rôle.</li>
+<li>Chaque route <code>/admin</code> exige une session, un compte actif avec au moins une permission, puis la permission précise de l'action.</li>
+<li>L'import de ZIP (extensions, thèmes) et la mise à jour du noyau sont <strong>réservés au Super Administrateur</strong>.</li>
+<li>Toutes les actions sensibles sont protégées contre le CSRF.</li>
+<li>Les actions sur les extensions et les thèmes, ainsi que les commandes de récupération, sont enregistrées dans le journal d'audit (<code>cms_audit_logs</code>).</li>
+</ul>
+<h3 id="double-authentification-2fa"><a class="anchor" href="#double-authentification-2fa" aria-hidden="true">#</a>Double authentification (2FA)</h3>
+<ul>
+<li>Codes TOTP compatibles avec Google Authenticator, Microsoft Authenticator, Aegis, 1Password… Le QR code est généré sur votre serveur, sans service externe.</li>
+<li>Téléphone perdu : un administrateur peut réinitialiser la 2FA d'un compte (<em>Gestion des comptes</em>), ou en ligne de commande : <code>php artisan cms:recovery:disable-2fa &lt;email&gt;</code>.</li>
+</ul>
+<h3 id="en-cas-dincident"><a class="anchor" href="#en-cas-dincident" aria-hidden="true">#</a>En cas d'incident</h3>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Une extension fait planter le site</td>
+<td>Elle est normalement mise en quarantaine toute seule. Sinon : <code>php artisan cms:recovery:safe-mode --on</code>.</td>
+</tr>
+<tr>
+<td>Accès administrateur perdu à cause de la 2FA</td>
+<td><code>php artisan cms:recovery:disable-2fa &lt;email&gt;</code></td>
+</tr>
+<tr>
+<td>Compte compromis</td>
+<td><em>Gestion des comptes</em> : bloquer le compte et révoquer ses sessions.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="protections-intégrées"><a class="anchor" href="#protections-intégrées" aria-hidden="true">#</a>Protections intégrées</h2>
+<h3 id="contenu-xss"><a class="anchor" href="#contenu-xss" aria-hidden="true">#</a>Contenu (XSS)</h3>
+<p>Le HTML saisi dans les pages, articles et blocs est <strong>assaini à l'enregistrement et à l'affichage</strong> (liste blanche, <code>symfony/html-sanitizer</code>) :</p>
+<ul>
+<li>retirés : <code>&lt;script&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;form&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;svg&gt;</code> en ligne, attributs <code>on*</code> (<code>onclick</code>…), URL <code>javascript:</code> et <code>data:</code> ;</li>
+<li>les liens saisis (boutons, menus) n'acceptent que <code>http(s)</code>, <code>mailto</code>, <code>tel</code> et les chemins relatifs ;</li>
+<li>la médiathèque refuse les fichiers SVG.</li>
+</ul>
+<p>Exception volontaire : les champs CSS, JavaScript et <code>&lt;head&gt;</code> de <em>Personnaliser apparence</em> sont publiés tels quels. Seuls les rôles ayant <code>appearance.customize</code> peuvent les modifier.</p>
+<h3 id="limitation-de-débit"><a class="anchor" href="#limitation-de-débit" aria-hidden="true">#</a>Limitation de débit</h3>
+<p>Les points d'entrée publics sont limités par minute : envois de formulaires et newsletter (10 / IP), recherche (60 / IP), validation de commande (10 / IP), API REST (60 / jeton ou IP). Au-delà : <code>429</code>. Les valeurs se règlent avec <code>CMS_RATE_LIMIT_*</code>.</p>
+<h3 id="api"><a class="anchor" href="#api" aria-hidden="true">#</a>API</h3>
+<ul>
+<li>Jeton uniquement dans l'en-tête <code>Authorization: Bearer &lt;jeton&gt;</code>.</li>
+<li>Un jeton dans l'URL (<code>?api_token=</code>) est refusé avec une erreur <code>400</code>, car les URL sont enregistrées dans les journaux des serveurs et l'historique des navigateurs.</li>
+</ul>
+<h3 id="boutique"><a class="anchor" href="#boutique" aria-hidden="true">#</a>Boutique</h3>
+<p>La validation de commande verrouille les produits du panier, revérifie leur disponibilité et leur stock, recalcule le total à partir des prix en base et décrémente le stock de manière conditionnelle : deux clients ne peuvent pas acheter la même dernière unité.</p>
+<h3 id="extensions-et-thèmes-en-zip"><a class="anchor" href="#extensions-et-thèmes-en-zip" aria-hidden="true">#</a>Extensions et thèmes en ZIP</h3>
+<ul>
+<li>Chemins qui sortent du dossier (<code>../</code>, chemins absolus) refusés (<em>Zip Slip</em>).</li>
+<li>Fichiers exécutables refusés : <code>.exe</code>, <code>.sh</code>, <code>.bat</code>, <code>.cmd</code>, <code>.phar</code>, <code>.phtml</code>, <code>.bin</code>, <code>.msi</code>, <code>.dll</code>, <code>.so</code>, <code>.com</code>, <code>.vbs</code>.</li>
+<li>Pour les extensions : nombre de fichiers et taille décompressée plafonnés (<code>CMS_PLUGINS_ZIP_MAX_ENTRIES</code>, <code>CMS_PLUGINS_ZIP_MAX_BYTES</code>). Les ZIP de thèmes n'ont pas encore ces plafonds.</li>
+<li>Manifeste validé strictement (identifiant, versions, chemins), extraction dans un dossier temporaire privé.</li>
+</ul>
+<h3 id="isolation-des-extensions"><a class="anchor" href="#isolation-des-extensions" aria-hidden="true">#</a>Isolation des extensions</h3>
+<ul>
+<li>Seules les extensions actives ont leur code chargeable.</li>
+<li>Une extension qui plante au démarrage est mise en quarantaine sans arrêter le site.</li>
+<li>Une installation qui échoue est entièrement annulée.</li>
+</ul>
+<h3 id="mises-à-jour-du-noyau-signées"><a class="anchor" href="#mises-à-jour-du-noyau-signées" aria-hidden="true">#</a>Mises à jour du noyau signées</h3>
+<p>Une mise à jour envoyée par l'administration n'est acceptée que si :</p>
+<ol>
+<li>elle est <strong>signée</strong> (Ed25519) par une clé dont la clé publique est dans <code>CMS_UPDATE_PUBLIC_KEYS</code> ;</li>
+<li>sa version est <strong>strictement supérieure</strong> à la version installée ;</li>
+<li>elle respecte les limites de taille et de compression.</li>
+</ol>
+<p>Pendant l'application, le site passe en maintenance ; la base (SQLite, MySQL/MariaDB via <code>mysqldump</code>, PostgreSQL via <code>pg_dump</code>) et les fichiers modifiés sont sauvegardés. En cas d'échec, tout est restauré.</p>
+<p>Préparer une mise à jour (sur la machine de l'éditeur, jamais sur le serveur) :</p>
+<pre><code class="language-bash">php artisan cms:update:keygen --output=/chemin/sur/lcms-update.key
+# → affiche la clé publique à mettre dans CMS_UPDATE_PUBLIC_KEYS sur chaque site
+
+php artisan cms:update:package ./release --release=2.1.0 --min-core=2.0.0 \
+    --key=/chemin/sur/lcms-update.key --output=dist/lcms-core-2.1.0.zip
+</code></pre>
+<p>Le dossier <code>./release</code> reproduit l'arborescence de l'application (<code>Core/</code>, <code>config/cms.php</code>, <code>database/migrations/</code>).</p>
+<h2 id="pour-les-développeurs-dextensions-et-de-thèmes"><a class="anchor" href="#pour-les-développeurs-dextensions-et-de-thèmes" aria-hidden="true">#</a>Pour les développeurs d'extensions et de thèmes</h2>
+<ul>
+<li>Protégez chaque route <code>/admin</code> : <code>['web', 'auth', 'admin.access', 'permission:…']</code>.</li>
+<li>Limitez les routes publiques qui reçoivent des envois : <code>throttle:cms-submit</code>.</li>
+<li>N'affichez jamais de contenu saisi avec <code>{!! !!}</code> : <code>@safeHtml</code>, <code>@safeCustomHtml</code>, <code>@safeUrl</code>.</li>
+<li>Validez toutes les entrées (<code>$request-&gt;validate()</code>), utilisez Eloquent ou des requêtes préparées.</li>
+<li>Ne stockez aucun secret dans le code : utilisez <code>.env</code> et <code>config()</code>.</li>
+<li>N'appelez jamais <code>eval()</code> et n'incluez jamais un fichier dont le chemin vient de l'utilisateur.</li>
+<li>Ne masquez pas les erreurs (<code>catch (\Throwable $e) {}</code> vide est interdit) : journalisez-les avec leur contexte.</li>
+</ul>
+<h2 id="signaler-une-faille"><a class="anchor" href="#signaler-une-faille" aria-hidden="true">#</a>Signaler une faille</h2>
+<p>Ne publiez pas de faille dans une <em>issue</em> publique. Contactez le mainteneur du dépôt via la page GitHub du projet (onglet <em>Security</em> → <em>Report a vulnerability</em> si disponible).</p>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/securite.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

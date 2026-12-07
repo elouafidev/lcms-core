@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Utiliser l&#039;administration — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html" aria-current="page">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Utiliser l'administration</h1>
+<p>L'administration est accessible à l'adresse <code>/admin</code> (par exemple <a href="http://localhost:8000/admin">http://localhost:8000/admin</a>). Seuls les comptes qui ont au moins une permission peuvent y entrer.</p>
+<p>Le menu de gauche contient deux parties :</p>
+<ul>
+<li><strong>Plateforme</strong> : les pages du noyau (extensions, apparence, paramètres) ;</li>
+<li><strong>Extensions &amp; Modules</strong> : les pages ajoutées par les extensions actives (Pages, Blog, Boutique…). Une extension désactivée disparaît du menu.</li>
+</ul>
+<p>Chaque page n'apparaît que si votre rôle a la permission correspondante.</p>
+<h2 id="gestion-des-plugins-extensions"><a class="anchor" href="#gestion-des-plugins-extensions" aria-hidden="true">#</a>Gestion des Plugins (extensions)</h2>
+<p><img src="screencapture/screencapture-admin-plugins-index.png" alt="Liste des extensions" /></p>
+<p>Cette page liste toutes les extensions trouvées dans <code>Plugins/</code>, avec leur version, leur état et leurs actions :</p>
+<table>
+<thead>
+<tr>
+<th>Bouton</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Activer</strong></td>
+<td>Installe l'extension si besoin (création de ses tables), puis l'active.</td>
+</tr>
+<tr>
+<td><strong>Désactiver</strong></td>
+<td>Arrête l'extension. Ses données sont conservées.</td>
+</tr>
+<tr>
+<td><strong>Désinstaller</strong></td>
+<td>Retire l'extension du CMS. Sur la fiche de l'extension (<strong>Configurer</strong>), la case <em>Purger les données</em> supprime aussi ses tables (irréversible).</td>
+</tr>
+<tr>
+<td><strong>Supprimer</strong></td>
+<td>Efface le dossier d'une extension désinstallée.</td>
+</tr>
+<tr>
+<td><strong>Configurer</strong></td>
+<td>Ouvre la fiche de l'extension : description, dépendances, paquets Composer requis, extensions suggérées.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Importer une extension (.zip)</strong> : réservé au Super Administrateur. L'archive doit contenir un <code>plugin.json</code> valide. Cochez <em>Écraser si existant</em> pour mettre à jour une extension déjà présente : ses nouvelles migrations sont appliquées et, si elle est active, ses nouvelles permissions sont enregistrées.</p>
+<p>Si une extension ne peut pas être activée (version de PHP, dépendance absente, paquet Composer manquant…), le message explique pourquoi. Une extension en <strong>Quarantaine</strong> a planté au démarrage : son erreur est affichée sur la page.</p>
+<h2 id="apparence"><a class="anchor" href="#apparence" aria-hidden="true">#</a>Apparence</h2>
+<h3 id="gestion-des-thèmes"><a class="anchor" href="#gestion-des-thèmes" aria-hidden="true">#</a>Gestion des Thèmes</h3>
+<p><img src="screencapture/screencapture-admin-themes-index.png" alt="Liste des thèmes" /></p>
+<ul>
+<li><strong>Activer ce thème</strong> : le site public utilise immédiatement ce thème, et ses fichiers CSS et images sont copiés dans <code>public/vendor/themes/</code>.</li>
+<li><strong>Désactiver le thème</strong> : le site revient au rendu par défaut des extensions.</li>
+<li><strong>Publier les assets</strong> : recopie les fichiers CSS et images d'un thème (utile après une modification).</li>
+<li><strong>Importer un thème (.zip)</strong> : réservé au Super Administrateur.</li>
+<li><strong>Supprimer</strong> : impossible pour le thème actif.</li>
+</ul>
+<h3 id="personnaliser-apparence"><a class="anchor" href="#personnaliser-apparence" aria-hidden="true">#</a>Personnaliser apparence</h3>
+<p>Sans modifier les fichiers du thème, vous pouvez ajouter :</p>
+<ul>
+<li>du <strong>CSS personnalisé</strong> (couleurs, polices, marges) ;</li>
+<li>du <strong>JavaScript</strong> injecté en bas de chaque page publique ;</li>
+<li>des <strong>balises <code>&lt;head&gt;</code></strong> (Google Analytics, balise de vérification, favicon…), ajoutées via le hook <code>cms.head</code>.</li>
+</ul>
+<blockquote>
+<p>Ces champs sont publiés tels quels sur le site : n'y collez que du code de confiance.</p>
+</blockquote>
+<h2 id="paramètres"><a class="anchor" href="#paramètres" aria-hidden="true">#</a>Paramètres</h2>
+<h3 id="paramètres-généraux-votre-compte"><a class="anchor" href="#paramètres-généraux-votre-compte" aria-hidden="true">#</a>Paramètres généraux (votre compte)</h3>
+<ul>
+<li>modifier votre nom, votre e-mail et votre mot de passe ;</li>
+<li>activer la <strong>double authentification (2FA)</strong> : scannez le QR code avec une application (Google Authenticator, Microsoft Authenticator, Aegis…), puis confirmez avec un code ;</li>
+<li>voir vos <strong>sessions actives</strong> et déconnecter les autres appareils.</li>
+</ul>
+<h3 id="paramètres-du-site"><a class="anchor" href="#paramètres-du-site" aria-hidden="true">#</a>Paramètres du site</h3>
+<ul>
+<li>nom du site, URL publique, langue par défaut, fuseau horaire ;</li>
+<li><strong>mode maintenance</strong> : les visiteurs voient une page 503 avec votre message ; les comptes Super Administrateur et Administrateur connectés continuent de naviguer ;</li>
+<li><strong>serveur SMTP</strong> pour l'envoi des e-mails, avec un bouton d'envoi de test ;</li>
+<li><strong>lien de stockage</strong> (<code>storage:link</code>) pour rendre les médias accessibles ;</li>
+<li><strong>vider les caches</strong> (configuration, routes, vues, données) ;</li>
+<li><strong>diagnostic</strong> : versions de PHP, Laravel et LCMS Core, base de données, espace disque, permissions de <code>storage/</code>.</li>
+</ul>
+<h3 id="mise-à-jour"><a class="anchor" href="#mise-à-jour" aria-hidden="true">#</a>Mise à jour</h3>
+<p>Affiche la version installée et l'historique. Un Super Administrateur peut y envoyer un <strong>paquet de mise à jour signé</strong>. Voir <a href="securite.html#mises-%C3%A0-jour-du-noyau-sign%C3%A9es">Sécurité</a>.</p>
+<h3 id="gestion-des-rôles"><a class="anchor" href="#gestion-des-rôles" aria-hidden="true">#</a>Gestion des rôles</h3>
+<p>Un rôle est un ensemble de permissions. Quatre rôles sont créés à l'installation :</p>
+<table>
+<thead>
+<tr>
+<th>Rôle</th>
+<th>Usage prévu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Super Administrateur (<code>super_admin</code>)</td>
+<td>Tous les droits, toujours. Seul à pouvoir importer des ZIP et mettre à jour le noyau. Ne peut pas être supprimé.</td>
+</tr>
+<tr>
+<td>Administrateur (<code>admin</code>)</td>
+<td>Administration du CMS, des comptes et de la configuration.</td>
+</tr>
+<tr>
+<td>Éditeur (<code>editor</code>)</td>
+<td>Gestion des contenus.</td>
+</tr>
+<tr>
+<td>Utilisateur (<code>user</code>)</td>
+<td>Profil personnel, sans accès à l'administration.</td>
+</tr>
+</tbody>
+</table>
+<p>Les permissions sont regroupées par catégorie. Quand vous activez une extension, ses permissions apparaissent dans la liste : <strong>cochez-les pour les rôles concernés</strong> (sauf Super Administrateur, qui les a déjà).</p>
+<h3 id="gestion-des-comptes"><a class="anchor" href="#gestion-des-comptes" aria-hidden="true">#</a>Gestion des comptes</h3>
+<ul>
+<li>créer un compte et lui attribuer un ou plusieurs rôles ;</li>
+<li><strong>bloquer / débloquer</strong> un compte ;</li>
+<li><strong>révoquer ses sessions</strong> (le déconnecter partout) ;</li>
+<li><strong>réinitialiser sa 2FA</strong> s'il a perdu son téléphone.</li>
+</ul>
+<h2 id="les-pages-des-extensions"><a class="anchor" href="#les-pages-des-extensions" aria-hidden="true">#</a>Les pages des extensions</h2>
+<p>Chaque extension active ajoute ses écrans dans <em>Extensions &amp; Modules</em> : pages, articles, produits, commandes, menus, formulaires, médias, etc. Le détail de chaque extension est dans <a href="extensions.html">Extensions officielles</a>.</p>
+<h2 id="afficher-du-contenu-sur-le-site"><a class="anchor" href="#afficher-du-contenu-sur-le-site" aria-hidden="true">#</a>Afficher du contenu sur le site</h2>
+<p>Les extensions fournissent des <strong>directives Blade</strong> que les thèmes utilisent pour afficher leurs contenus :</p>
+<pre><code class="language-blade">@menu('main-nav')             {{-- un menu --}}
+@renderBlock('hero-accueil')  {{-- un bloc de contenu --}}
+@renderForm('contact')        {{-- un formulaire --}}
+@searchBar                    {{-- la barre de recherche --}}
+@newsletterForm               {{-- l'inscription à la newsletter --}}
+@langSwitcher                 {{-- le sélecteur de langue --}}
+</code></pre>
+<p>Le <em>slug</em> entre parenthèses est celui que vous avez choisi en créant le menu, le bloc ou le formulaire dans l'administration.</p>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/administration.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

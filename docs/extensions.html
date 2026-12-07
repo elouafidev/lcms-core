@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Extensions officielles — Documentation LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html" aria-current="page">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Extensions officielles</h1>
+<p>LCMS Core est livré avec 15 extensions dans le dossier <code>Plugins/</code>. Aucune n'est obligatoire et aucune ne dépend d'une autre : activez seulement celles dont vous avez besoin (voir <a href="installation.html#5-activer-des-extensions">Installation</a>).</p>
+<h2 id="vue-densemble"><a class="anchor" href="#vue-densemble" aria-hidden="true">#</a>Vue d'ensemble</h2>
+<table>
+<thead>
+<tr>
+<th>Extension</th>
+<th>À quoi elle sert</th>
+<th>Administration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lcmscore.pages</code></td>
+<td>Pages du site (À propos, Contact…)</td>
+<td><code>/admin/pages</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.menus</code></td>
+<td>Menus de navigation à plusieurs niveaux</td>
+<td><code>/admin/menus</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.blocks</code></td>
+<td>Blocs de contenu réutilisables (Hero, FAQ, témoignages, appel à l'action…)</td>
+<td><code>/admin/blocks</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.media-library</code></td>
+<td>Médiathèque : envoi et gestion des images et fichiers</td>
+<td><code>/admin/media</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.blog</code></td>
+<td>Blog ou magazine : articles, catégories, étiquettes, flux RSS</td>
+<td><code>/admin/blog/posts</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.commerce-lite</code></td>
+<td>Petite boutique : produits, panier, commande, suivi des commandes</td>
+<td><code>/admin/commerce/orders</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.forms</code></td>
+<td>Formulaires personnalisés (contact, devis…) et réponses reçues</td>
+<td><code>/admin/forms</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.newsletter</code></td>
+<td>Inscription à la newsletter avec double confirmation (RGPD), export CSV</td>
+<td><code>/admin/newsletter</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.search</code></td>
+<td>Recherche sur tout le site, avec recherche instantanée</td>
+<td><code>/admin/search</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.seo</code></td>
+<td>Balises meta, Open Graph, URL canoniques</td>
+<td><code>/admin/seo</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.i18n</code></td>
+<td>Site multilingue : langues, traductions, balises <code>hreflang</code></td>
+<td><code>/admin/i18n/languages</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.redirects</code></td>
+<td>Redirections 301 / 302 et journal des pages introuvables (404)</td>
+<td><code>/admin/redirects</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.analytics</code></td>
+<td>Statistiques de visite sans cookies</td>
+<td><code>/admin/analytics</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.api-headless</code></td>
+<td>API REST JSON pour un site ou une application externe</td>
+<td><code>/admin/api-tokens</code></td>
+</tr>
+<tr>
+<td><code>lcmscore.demo-hello</code></td>
+<td>Extension d'exemple minimale, à copier pour démarrer</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="détail-par-extension"><a class="anchor" href="#détail-par-extension" aria-hidden="true">#</a>Détail par extension</h2>
+<h3 id="pages--lcmscorepages"><a class="anchor" href="#pages--lcmscorepages" aria-hidden="true">#</a>Pages — <code>lcmscore.pages</code></h3>
+<ul>
+<li>Pages avec éditeur riche, brouillon / publié, modèles de page et image à la une.</li>
+<li>Adresse publique : <code>/page/{slug}</code>.</li>
+<li>Permission : <code>pages.manage</code>.</li>
+<li>Contenu proposé à la recherche et à l'API.</li>
+</ul>
+<h3 id="menus--lcmscoremenus"><a class="anchor" href="#menus--lcmscoremenus" aria-hidden="true">#</a>Menus — <code>lcmscore.menus</code></h3>
+<ul>
+<li>Menus et sous-menus. Chaque menu a un <em>slug</em> (par exemple <code>main-nav</code>).</li>
+<li>Affichage dans un thème : <code>@menu('main-nav')</code>.</li>
+<li>Hooks : répond au filtre <code>cms.menu</code> ; le filtre <code>menu.rendered</code> permet de modifier le HTML produit.</li>
+<li>Permission : <code>menus.manage</code>.</li>
+</ul>
+<h3 id="blocs--lcmscoreblocks"><a class="anchor" href="#blocs--lcmscoreblocks" aria-hidden="true">#</a>Blocs — <code>lcmscore.blocks</code></h3>
+<ul>
+<li>Sections réutilisables (Hero, FAQ, témoignages, grilles, HTML libre), activables et prévisualisables.</li>
+<li>Affichage : <code>@renderBlock('slug-du-bloc')</code>.</li>
+<li>Le HTML libre est assaini (scripts, iframes et événements <code>on*</code> retirés).</li>
+<li>Permission : <code>blocks.manage</code>.</li>
+</ul>
+<h3 id="médiathèque--lcmscoremedia-library"><a class="anchor" href="#médiathèque--lcmscoremedia-library" aria-hidden="true">#</a>Médiathèque — <code>lcmscore.media-library</code></h3>
+<ul>
+<li>Envoi et gestion des fichiers, texte alternatif, sélecteur de média réutilisable.</li>
+<li>Fournit le contrat <code>MediaStorageInterface</code> aux autres extensions.</li>
+<li>Les fichiers SVG sont refusés (ils peuvent contenir du JavaScript).</li>
+<li>Pensez à <code>php artisan storage:link</code> pour rendre les fichiers accessibles.</li>
+<li>Permission : <code>media.manage</code>.</li>
+</ul>
+<h3 id="blog--lcmscoreblog"><a class="anchor" href="#blog--lcmscoreblog" aria-hidden="true">#</a>Blog — <code>lcmscore.blog</code></h3>
+<ul>
+<li>Articles, catégories, étiquettes, auteur, temps de lecture.</li>
+<li>Adresses publiques : <code>/blog</code>, <code>/blog/{slug}</code>, <code>/blog/category/{slug}</code>, <code>/blog/tag/{slug}</code>, flux RSS <code>/blog/feed.xml</code>.</li>
+<li>Ajoute le lien du flux RSS dans <code>&lt;head&gt;</code> (filtre <code>cms.head</code>).</li>
+<li>Permissions : <code>blog.posts.manage</code>, <code>blog.categories.manage</code>, <code>blog.tags.manage</code>.</li>
+</ul>
+<h3 id="boutique--lcmscorecommerce-lite"><a class="anchor" href="#boutique--lcmscorecommerce-lite" aria-hidden="true">#</a>Boutique — <code>lcmscore.commerce-lite</code></h3>
+<ul>
+<li>Produits (prix en centimes, stock), panier en session, commande, page de confirmation, gestion des commandes et de leur statut.</li>
+<li>Adresses publiques : <code>/shop</code>, <code>/shop/{slug}</code>, <code>/cart</code>, <code>/checkout</code>.</li>
+<li>Directives : <code>@cartButton</code> (bouton du panier), <code>@price($centimes)</code> (affiche <code>12,50 €</code>).</li>
+<li>La validation de commande verrouille les produits et vérifie le stock : impossible de vendre plus que le stock disponible. Elle est limitée à 10 tentatives par minute et par IP.</li>
+<li>Le paiement est simulé : branchez votre prestataire de paiement avant une vraie mise en vente.</li>
+<li>Permission : <code>commerce.manage</code>.</li>
+</ul>
+<h3 id="formulaires--lcmscoreforms"><a class="anchor" href="#formulaires--lcmscoreforms" aria-hidden="true">#</a>Formulaires — <code>lcmscore.forms</code></h3>
+<ul>
+<li>Création de formulaires avec champs personnalisés, notification par e-mail, protection anti-spam (honeypot).</li>
+<li>Affichage : <code>@renderForm('contact')</code>. Envoi vers <code>POST /forms/{slug}/submit</code> (10 envois par minute et par IP).</li>
+<li>Consultation, export et suppression des réponses.</li>
+<li>Permissions : <code>forms.manage</code>, <code>forms.submissions.view</code>, <code>forms.submissions.delete</code>.</li>
+</ul>
+<h3 id="newsletter--lcmscorenewsletter"><a class="anchor" href="#newsletter--lcmscorenewsletter" aria-hidden="true">#</a>Newsletter — <code>lcmscore.newsletter</code></h3>
+<ul>
+<li>Inscription avec e-mail de confirmation (double opt-in), désinscription en un clic, export CSV.</li>
+<li>Affichage : <code>@newsletterForm</code>.</li>
+<li>Inscription, confirmation et désinscription sont limitées à 10 requêtes par minute et par IP.</li>
+<li>Permission : <code>newsletter.manage</code>.</li>
+</ul>
+<h3 id="recherche--lcmscoresearch"><a class="anchor" href="#recherche--lcmscoresearch" aria-hidden="true">#</a>Recherche — <code>lcmscore.search</code></h3>
+<ul>
+<li>Recherche dans les pages, articles et blocs des extensions actives, avec mise en évidence des termes et statistiques des recherches.</li>
+<li>Adresses : <code>/search</code> et <code>/search/live</code> (recherche instantanée). 60 requêtes par minute et par IP.</li>
+<li>Affichage de la barre : <code>@searchBar</code>.</li>
+<li>Toute extension peut ajouter ses contenus à la recherche (voir <a href="creer-un-plugin.html#8-proposer-du-contenu-%C3%A0-la-recherche-et-%C3%A0-lapi">Créer une extension</a>).</li>
+<li>Permission : <code>search.manage</code>.</li>
+</ul>
+<h3 id="seo--lcmscoreseo"><a class="anchor" href="#seo--lcmscoreseo" aria-hidden="true">#</a>SEO — <code>lcmscore.seo</code></h3>
+<ul>
+<li>Titre, description, Open Graph, Twitter Cards, URL canonique, injectés dans <code>&lt;head&gt;</code> via le filtre <code>cms.head</code>.</li>
+<li>Permission : <code>seo.manage</code>.</li>
+</ul>
+<h3 id="multilingue--lcmscorei18n"><a class="anchor" href="#multilingue--lcmscorei18n" aria-hidden="true">#</a>Multilingue — <code>lcmscore.i18n</code></h3>
+<ul>
+<li>Langues actives, langue par défaut, traductions de contenu, balises <code>hreflang</code>.</li>
+<li>Changement de langue : <code>/lang/{code}</code>. Sélecteur : <code>@langSwitcher</code>.</li>
+<li>Permissions : <code>i18n.languages.manage</code>, <code>i18n.translations.manage</code>.</li>
+</ul>
+<h3 id="redirections--lcmscoreredirects"><a class="anchor" href="#redirections--lcmscoreredirects" aria-hidden="true">#</a>Redirections — <code>lcmscore.redirects</code></h3>
+<ul>
+<li>Redirections 301 (permanentes) et 302 (temporaires).</li>
+<li>Journal des erreurs 404 avec conversion en redirection en un clic.</li>
+<li>Permission : <code>redirects.manage</code>.</li>
+</ul>
+<h3 id="statistiques--lcmscoreanalytics"><a class="anchor" href="#statistiques--lcmscoreanalytics" aria-hidden="true">#</a>Statistiques — <code>lcmscore.analytics</code></h3>
+<ul>
+<li>Visiteurs uniques, pages vues, sources de trafic, appareils, sans cookie de suivi.</li>
+<li>Permissions : <code>analytics.view</code>, <code>analytics.reset</code>.</li>
+</ul>
+<h3 id="api-rest--lcmscoreapi-headless"><a class="anchor" href="#api-rest--lcmscoreapi-headless" aria-hidden="true">#</a>API REST — <code>lcmscore.api-headless</code></h3>
+<p>Pour alimenter un site Next.js, Nuxt, Astro ou une application mobile.</p>
+<table>
+<thead>
+<tr>
+<th>Requête</th>
+<th>Réponse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/v1/info</code></td>
+<td>Informations sur le site et l'API</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/pages</code> et <code>/api/v1/pages/{slug}</code></td>
+<td>Pages publiées</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/posts</code> et <code>/api/v1/posts/{slug}</code></td>
+<td>Articles publiés</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/menus/{slug}</code></td>
+<td>Un menu</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/blocks/{slug}</code></td>
+<td>Un bloc</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/content/{collection}</code> et <code>/{slug}</code></td>
+<td>Toute collection déclarée par une extension active</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/auth/verify</code></td>
+<td>Vérifie un jeton (nécessite un jeton)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Les routes de lecture de contenu sont publiques. Seul <code>/api/v1/auth/verify</code> exige un jeton, créé dans <code>/admin/api-tokens</code>.</li>
+<li>Le jeton s'envoie <strong>uniquement</strong> dans l'en-tête : <code>Authorization: Bearer &lt;jeton&gt;</code>. Un jeton passé dans l'URL (<code>?api_token=</code>) est refusé (erreur 400).</li>
+<li>60 requêtes par minute, comptées par jeton ou, sans jeton, par IP.</li>
+<li>Permission : <code>api.tokens.manage</code>.</li>
+</ul>
+<pre><code class="language-bash">curl https://mon-site.fr/api/v1/posts
+curl -H &quot;Authorization: Bearer VOTRE_JETON&quot; https://mon-site.fr/api/v1/auth/verify
+</code></pre>
+<h3 id="exemple--lcmscoredemo-hello"><a class="anchor" href="#exemple--lcmscoredemo-hello" aria-hidden="true">#</a>Exemple — <code>lcmscore.demo-hello</code></h3>
+<p>La plus petite extension possible : un manifeste, un <em>service provider</em>, une route <code>/demo/hello</code>, une vue, une migration et un seeder. Copiez-la pour démarrer votre propre extension (voir <a href="creer-un-plugin.html">Créer une extension</a>).</p>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/extensions.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

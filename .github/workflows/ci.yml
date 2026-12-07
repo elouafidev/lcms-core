@@ -54,6 +54,11 @@ jobs:
       - name: Audit de sécurité des dépendances
         run: composer audit --no-interaction
 
+      - name: Documentation HTML à jour
+        run: |
+          composer run docs
+          git diff --exit-code -- docs/ || { echo "::error::docs/*.html n'est pas à jour : lancez 'composer run docs' et commitez le résultat."; exit 1; }
+
   tests:
     name: Tests (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest

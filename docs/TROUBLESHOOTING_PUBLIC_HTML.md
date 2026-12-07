@@ -1,6 +1,6 @@
 # Guide de Déploiement et Résolution : Hébergement Mutualisé & Dossier `public_html`
 
-Ce document technique détaille la cause, les symptômes et les deux solutions d'ingénierie permettant de faire fonctionner **LCMS Core** (ou toute application Laravel 11/12) sur un hébergement mutualisé (cPanel, Plesk, DirectAdmin, etc.) où la racine Web publique est configurée dans un dossier distinct nommé `public_html` (ou `www`, `htdocs`).
+Ce document technique détaille la cause, les symptômes et les deux solutions d'ingénierie permettant de faire fonctionner **LCMS Core** (ou toute application Laravel 11 ou plus récente) sur un hébergement mutualisé (cPanel, Plesk, DirectAdmin, etc.) où la racine Web publique est configurée dans un dossier distinct nommé `public_html` (ou `www`, `htdocs`).
 
 ---
 
@@ -99,7 +99,7 @@ flowchart LR
 > **Solution universelle** : Indispensable si votre hébergeur interdit les liens symboliques, n'offre pas d'accès SSH, ou impose un dossier physique `public_html`.
 
 ### Principe de fonctionnement
-Laravel 11 et 12 fournissent la méthode interne `$app->usePublicPath($path)`. Elle redéfinit l'instance de liaison `path.public` dans le conteneur IoC.  
+Depuis Laravel 11, Laravel fournit la méthode interne `$app->usePublicPath($path)`. Elle redéfinit l'instance de liaison `path.public` dans le conteneur IoC.  
 Ainsi, chaque appel système à `public_path()` (utilisé par `ThemeAssetManager`, `PluginAssetManager`, `storage:link` et les helpers `asset()`) ciblera directement `public_html`.
 
 ```mermaid

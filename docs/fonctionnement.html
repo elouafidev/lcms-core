@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comment fonctionne LCMS Core</title>
+    <meta name="description" content="Documentation de LCMS Core, CMS Laravel modulaire : installation, administration, création d'extensions et de thèmes.">
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<!-- Généré par docs/_build/build.php à partir des fichiers Markdown de docs/. Ne pas modifier à la main. -->
+<header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/favicon.png" alt="" width="28" height="28"> LCMS <span>Core</span></a>
+    <a class="github" href="https://github.com/elouafidev/lcms-core">GitHub</a>
+</header>
+<div class="layout">
+    <nav class="sidebar" aria-label="Sommaire">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="installation.html">Installation</a></li>
+            <li><a href="fonctionnement.html" aria-current="page">Fonctionnement</a></li>
+            <li><a href="administration.html">Administration</a></li>
+            <li><a href="extensions.html">Extensions officielles</a></li>
+            <li><a href="creer-un-plugin.html">Créer une extension</a></li>
+            <li><a href="creer-un-theme.html">Créer un thème</a></li>
+            <li><a href="reference.html">Référence</a></li>
+            <li><a href="securite.html">Sécurité</a></li>
+            <li><a href="contribuer.html">Contribuer</a></li>
+            <li><a href="TROUBLESHOOTING_PUBLIC_HTML.html">Hébergement mutualisé</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+<h1>Comment fonctionne LCMS Core</h1>
+<p>Cette page explique, sans entrer dans le code, comment les pièces de LCMS Core s'assemblent.</p>
+<h2 id="les-trois-briques"><a class="anchor" href="#les-trois-briques" aria-hidden="true">#</a>Les trois briques</h2>
+<pre><code class="language-text">┌───────────────────────────────────────────────────────────┐
+│  Thèmes (themes/)      → l'apparence du site public        │
+├───────────────────────────────────────────────────────────┤
+│  Extensions (Plugins/) → les fonctionnalités               │
+│  pages, blog, boutique, menus, formulaires, recherche, API │
+├───────────────────────────────────────────────────────────┤
+│  Noyau (Core/)         → démarrage, comptes, sécurité,     │
+│                          gestion des extensions et thèmes  │
+└───────────────────────────────────────────────────────────┘
+</code></pre>
+<ul>
+<li>Le <strong>noyau</strong> ne contient aucune fonctionnalité de contenu : pas de pages, pas de blog, pas de boutique. Il fournit l'administration, les comptes, les rôles, la sécurité, les paramètres, les mises à jour et le moteur d'extensions.</li>
+<li>Chaque <strong>extension</strong> est un dossier autonome dans <code>Plugins/</code> : ses routes, contrôleurs, vues, tables, permissions et menus d'administration.</li>
+<li>Le <strong>thème actif</strong> fournit la mise en page du site public et peut remplacer les vues des extensions.</li>
+</ul>
+<p>Les extensions ne s'appellent jamais directement entre elles. Elles passent par des <strong>contrats</strong> (interfaces PHP) définis dans <code>Core/Contracts/</code>, et par des <strong>hooks</strong>. C'est ce qui permet d'activer ou de retirer une extension sans casser les autres.</p>
+<h2 id="le-cycle-de-vie-dune-extension"><a class="anchor" href="#le-cycle-de-vie-dune-extension" aria-hidden="true">#</a>Le cycle de vie d'une extension</h2>
+<pre><code class="language-text"> AVAILABLE ──installer──▶ INSTALLED ──activer──▶ ACTIVE
+  (sur disque)            (tables créées)        (code chargé)
+      ▲                        ▲                    │
+      │                        └──── désactiver ────┘
+      │                              (DISABLED)
+      └──── désinstaller ──── (purge des tables en option)
+
+  En cas de plantage au démarrage : ERROR (quarantaine)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>État</th>
+<th>Signification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AVAILABLE</code></td>
+<td>Le dossier est présent dans <code>Plugins/</code> et son manifeste est valide. Rien n'est installé.</td>
+</tr>
+<tr>
+<td><code>INSTALLED</code></td>
+<td>Les migrations de l'extension ont été exécutées : ses tables existent.</td>
+</tr>
+<tr>
+<td><code>ACTIVE</code></td>
+<td>Le code de l'extension est chargé à chaque requête : routes, menus, vues, hooks.</td>
+</tr>
+<tr>
+<td><code>DISABLED</code></td>
+<td>Le code n'est plus chargé. <strong>Les données sont conservées.</strong></td>
+</tr>
+<tr>
+<td><code>ERROR</code></td>
+<td>L'extension a planté au démarrage. Elle est mise en quarantaine, le reste du site continue de fonctionner.</td>
+</tr>
+</tbody>
+</table>
+<p>Ce qui se passe à chaque action :</p>
+<ul>
+<li><strong>Installer</strong> : vérifie les versions (PHP, Laravel, LCMS), les paquets Composer requis et les dépendances, puis exécute les migrations. Si une migration échoue, toutes celles déjà passées sont annulées : l'installation est « tout ou rien ».</li>
+<li><strong>Activer</strong> : vérifie de nouveau les dépendances et les conflits, vérifie que le code de l'extension se charge, enregistre ses permissions, puis la démarre.</li>
+<li><strong>Désactiver</strong> : refusé si une autre extension active en dépend. Le code n'est plus chargé, ses contenus disparaissent aussitôt de la recherche et de l'API.</li>
+<li><strong>Désinstaller</strong> : supprime l'enregistrement et les permissions. La suppression des tables (purge) est <strong>une option explicite</strong>, jamais automatique.</li>
+<li><strong>Supprimer</strong> : efface le dossier de l'extension du disque (seulement si elle est désinstallée).</li>
+</ul>
+<h2 id="le-démarrage-dune-requête"><a class="anchor" href="#le-démarrage-dune-requête" aria-hidden="true">#</a>Le démarrage d'une requête</h2>
+<ol>
+<li>Le noyau lit la liste des extensions : depuis le cache (<code>cms:plugin:cache</code>) s'il existe, sinon en lisant chaque <code>plugin.json</code> de <code>Plugins/</code>.</li>
+<li>Il classe les extensions actives dans l'ordre de leurs dépendances (une extension démarre toujours après celles dont elle dépend ; une dépendance circulaire est refusée).</li>
+<li>Pour chaque extension active, il rend ses classes chargeables puis démarre ses <em>service providers</em> (déclarés dans <code>plugin.json</code>).</li>
+<li>Si une extension lève une erreur à cette étape, elle passe en <code>ERROR</code> et l'erreur est enregistrée ; les autres continuent de démarrer.</li>
+<li>Le thème actif ajoute ses dossiers de vues devant ceux des extensions.</li>
+</ol>
+<p>Les extensions inactives ne chargent <strong>aucun</strong> code : leurs classes ne sont même pas accessibles.</p>
+<h2 id="les-dépendances-entre-extensions"><a class="anchor" href="#les-dépendances-entre-extensions" aria-hidden="true">#</a>Les dépendances entre extensions</h2>
+<p>Le fichier <code>plugin.json</code> peut déclarer :</p>
+<ul>
+<li><code>dependencies</code> : extensions <strong>obligatoires</strong>, avec une contrainte de version (<code>&quot;lcmscore.media-library&quot;: &quot;^2.0&quot;</code>). L'activation est refusée si elles ne sont pas actives dans une version compatible.</li>
+<li><code>conflicts</code> : extensions <strong>incompatibles</strong>. L'activation est refusée si l'une d'elles est active.</li>
+<li><code>suggests</code> : extensions <strong>facultatives</strong> avec lesquelles l'extension s'intègre si elles sont là. Jamais imposées.</li>
+<li><code>compatibility</code> : versions de <code>php</code>, <code>laravel</code> et <code>cms</code> (LCMS Core) acceptées.</li>
+<li><code>requirements.composer</code> : paquets Composer ou extensions PHP nécessaires (<code>&quot;spatie/schema-org&quot;: &quot;^4.0&quot;</code>, <code>&quot;ext-gd&quot;: &quot;*&quot;</code>).</li>
+</ul>
+<p>Les contraintes utilisent la syntaxe Composer : <code>^2.0</code>, <code>~1.4</code>, <code>&gt;=1.0 &lt;3.0</code>, <code>^1.0 || ^2.0</code>.</p>
+<h2 id="les-hooks--modifier-sans-toucher-au-code"><a class="anchor" href="#les-hooks--modifier-sans-toucher-au-code" aria-hidden="true">#</a>Les hooks : modifier sans toucher au code</h2>
+<p>Un <strong>hook</strong> est un point d'accroche nommé où une extension peut intervenir.</p>
+<ul>
+<li>Une <strong>action</strong> signale qu'un événement a lieu ; les extensions abonnées réagissent.</li>
+<li>Un <strong>filtre</strong> fait passer une valeur à travers les extensions abonnées, qui peuvent la modifier.</li>
+</ul>
+<p>Exemple : le thème appelle le filtre <code>cms.head</code> pour construire le contenu de la balise <code>&lt;head&gt;</code>. L'extension SEO s'y abonne pour ajouter les balises meta, l'extension Blog pour ajouter le lien RSS, l'extension i18n pour ajouter les balises <code>hreflang</code>. Aucune ne connaît les autres.</p>
+<p>Chaque abonnement a une <strong>priorité</strong> (20 par défaut) : plus le nombre est petit, plus il passe tôt. Les hooks disponibles sont listés dans la <a href="reference.html#hooks">Référence</a>.</p>
+<h2 id="les-contrats--se-parler-sans-se-connaître"><a class="anchor" href="#les-contrats--se-parler-sans-se-connaître" aria-hidden="true">#</a>Les contrats : se parler sans se connaître</h2>
+<p>Quand une extension doit utiliser le service d'une autre, elle demande un <strong>contrat</strong> au conteneur de Laravel au lieu d'importer ses classes. Par exemple :</p>
+<ul>
+<li>la recherche (<code>lcmscore.search</code>) affiche des pages, des articles et des blocs sans connaître les extensions Pages, Blog ou Blocs : chacune lui fournit ses résultats via <code>SearchableProviderInterface</code> ;</li>
+<li>l'API REST (<code>lcmscore.api-headless</code>) sert les collections que les extensions lui déclarent via <code>HeadlessContentProviderInterface</code>.</li>
+</ul>
+<p>Si une extension est désactivée, ses fournisseurs disparaissent automatiquement. La liste des contrats est dans la <a href="reference.html#contrats-publics">Référence</a>.</p>
+<h2 id="les-thèmes--changer-lapparence"><a class="anchor" href="#les-thèmes--changer-lapparence" aria-hidden="true">#</a>Les thèmes : changer l'apparence</h2>
+<p>Un thème est un dossier dans <code>themes/</code> avec un fichier <code>theme.json</code> et des vues Blade. Un seul thème est actif à la fois.</p>
+<p>Pour afficher une page, Laravel cherche la vue <strong>d'abord dans le thème actif</strong>, puis dans l'extension. Un thème peut donc remplacer n'importe quelle vue d'extension en plaçant un fichier au même chemin dans <code>views/plugins/&lt;nom-de-l'extension&gt;/</code>. Le code de l'extension n'est jamais modifié. Un thème peut aussi hériter d'un thème parent. Voir <a href="creer-un-theme.html">Créer un thème</a>.</p>
+<h2 id="la-propriété-des-données"><a class="anchor" href="#la-propriété-des-données" aria-hidden="true">#</a>La propriété des données</h2>
+<ul>
+<li>Chaque extension crée <strong>ses propres tables</strong> avec ses propres migrations (<code>database/migrations/</code> de l'extension).</li>
+<li>Le noyau garde la trace des migrations de chaque extension pour pouvoir les annuler proprement.</li>
+<li>Désactiver ne supprime rien. Désinstaller ne supprime les tables que si vous le demandez.</li>
+</ul>
+<h2 id="la-résilience"><a class="anchor" href="#la-résilience" aria-hidden="true">#</a>La résilience</h2>
+<ul>
+<li><strong>Quarantaine</strong> : une extension qui plante au démarrage est isolée (état <code>ERROR</code>), son erreur est visible dans <em>Gestion des Plugins</em>, le site continue de fonctionner.</li>
+<li><strong>Mode de secours</strong> : <code>php artisan cms:recovery:safe-mode --on</code> empêche <strong>toutes</strong> les extensions de démarrer, pour retrouver l'accès à l'administration après un incident. <code>--off</code> rétablit le fonctionnement normal.</li>
+<li><strong>Journal d'audit</strong> : les actions sur les extensions, les thèmes et les commandes de récupération sont enregistrées dans la table <code>cms_audit_logs</code>.</li>
+</ul>
+        <footer class="page-footer">
+            <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/fonctionnement.md">Voir la source de cette page sur GitHub</a>
+            · LCMS Core est distribué sous licence MIT.
+        </footer>
+    </main>
+</div>
+</body>
+</html>
