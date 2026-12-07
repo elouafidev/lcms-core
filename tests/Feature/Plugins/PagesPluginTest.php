@@ -9,8 +9,11 @@ use Core\Auth\Models\User;
 use Core\Plugin\PluginManager;
 use Core\Plugin\PluginRegistry;
 use Core\Plugin\PluginState;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\SQLiteConnection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use PDO;
 use Plugins\Pages\Models\Page;
 use Tests\TestCase;
 
@@ -239,6 +242,36 @@ class PagesPluginTest extends TestCase
 
         $this->assertFalse(Schema::hasTable('plugin_pages'));
         $this->assertNull($this->pluginRegistry->find('lcmscore.pages'));
+    }
+
+    /**
+     * SQLite 3.35+ (the CI runner) drops columns natively and refuses to drop a
+     * column that still has an index. On an older SQLite, Laravel rebuilds the
+     * table instead, which hides the problem. The rollback SQL is therefore
+     * generated as for SQLite 3.35 and inspected without being run.
+     */
+    public function test_v2_rollback_drops_the_parent_id_index_before_the_column(): void
+    {
+        $connection = new class(new PDO('sqlite::memory:')) extends SQLiteConnection
+        {
+            public function getServerVersion(): string
+            {
+                return '3.35.0';
+            }
+        };
+        Schema::swap($connection->getSchemaBuilder());
+
+        /** @var Migration $migration */
+        $migration = require base_path('Plugins/lcmscore.pages/database/migrations/2026_11_01_000003_add_v2_columns_to_plugin_pages_table.php');
+
+        $statements = array_column($connection->pretend(static fn () => $migration->down()), 'query');
+
+        $dropIndex = array_search('drop index "plugin_pages_parent_id_index"', $statements, true);
+        $dropColumn = array_search('alter table "plugin_pages" drop column "parent_id"', $statements, true);
+
+        $this->assertIsInt($dropIndex, 'down() must drop the parent_id index.');
+        $this->assertIsInt($dropColumn, 'down() must drop the parent_id column.');
+        $this->assertLessThan($dropColumn, $dropIndex, 'The index must be dropped before its column.');
     }
 
     public function test_authenticated_user_can_access_create_and_edit_page_views(): void

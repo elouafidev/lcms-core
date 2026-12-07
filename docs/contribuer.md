@@ -59,7 +59,7 @@ docs/                 Cette documentation
 ## Vérifier avant de proposer un changement
 
 ```bash
-composer test            # 632 tests (Unit, Feature, Architecture)
+composer test            # 633 tests (Unit, Feature, Architecture)
 composer run analyse     # PHPStan niveau 8, 0 erreur attendue
 composer run lint        # style Laravel Pint (composer run format pour corriger)
 composer audit           # aucune vulnérabilité connue dans les dépendances
