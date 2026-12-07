@@ -46,7 +46,7 @@ Ouvrez ensuite <http://localhost:8000/admin> et connectez-vous avec `admin@lcms.
 - **Mises à jour du noyau signées** : paquets ZIP signés (Ed25519), sauvegarde et retour arrière automatiques.
 - **Récupération d'urgence** : mode de secours qui désactive toutes les extensions en une commande.
 - **Noyau organisé par module** (nouveau en 2.1) : un dossier par responsabilité, comme `Plugin/`, `Theme/` ou `RBAC/`. Les anciens noms de classes restent utilisables jusqu'à la 3.0 (voir [Référence](reference.md#anciens-noms-de-classes-21)).
-- **Qualité** : 632 tests automatisés, PHPStan niveau 8, intégration continue GitHub Actions.
+- **Qualité** : 633 tests automatisés, PHPStan niveau 8, intégration continue GitHub Actions.
 
 ## Versions requises
 

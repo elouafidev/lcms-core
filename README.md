@@ -14,7 +14,7 @@
   <a href="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml"><img src="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white" alt="PHP Version"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel Version"></a>
-  <a href="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/Tests-632%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/elouafidev/lcms-core/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/Tests-633%20passed-success?logo=phpunit&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/PHPStan-Level%208-brightgreen?logo=php" alt="PHPStan Level 8"></a>
   <a href="https://github.com/elouafidev/lcms-core"><img src="https://img.shields.io/badge/Code%20Style-Laravel%20Pint-informational" alt="Code Style"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
@@ -450,7 +450,7 @@ Le projet applique les principes de défense en profondeur documentés dans nos 
 
 ## 🧪 Assurance Qualité & Tests
 
-Le projet est couvert par une suite de **632 tests automatisés** (Unit, Feature, Architecture), sans test ignoré :
+Le projet est couvert par une suite de **633 tests automatisés** (Unit, Feature, Architecture), sans test ignoré :
 
 ```bash
 # Exécuter l'intégralité de la suite de tests

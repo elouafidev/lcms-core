@@ -27,6 +27,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('plugin_pages', function (Blueprint $table): void {
+            // The index goes first: SQLite 3.35+ refuses to drop a column that is still indexed.
+            $table->dropIndex(['parent_id']);
             $table->dropColumn(['parent_id', 'template', 'featured_image', 'published_at']);
         });
     }
