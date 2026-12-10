@@ -91,6 +91,12 @@ jobs:
       - name: Installer les dépendances
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      # Sans .env, chaque démarrage de Laravel émet un avertissement (lecture masquée
+      # par @) que « php artisan test » signale sur presque chaque test. Les valeurs
+      # de phpunit.xml restent prioritaires sur celles du fichier copié.
+      - name: Fichier .env de test (copie de .env.example)
+        run: cp .env.example .env
+
       - name: Suite de tests (Unit, Feature, Architecture)
         run: composer test
 
