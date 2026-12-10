@@ -267,6 +267,12 @@ class PluginDiscovery
     }
 
     /**
+     * Scan the plugins directory in directory-name order.
+     *
+     * The order is sorted here rather than left to the filesystem, which lists
+     * names alphabetically on NTFS but not on ext4: when two directories declare
+     * the same id, the same one wins on every machine.
+     *
      * @return Collection<string, DiscoveredPlugin>
      */
     private function scan(string $targetPath): Collection
@@ -277,14 +283,8 @@ class PluginDiscovery
 
         /** @var array<string, DiscoveredPlugin> $discovered */
         $discovered = [];
-        $iterator = new DirectoryIterator($targetPath);
 
-        foreach ($iterator as $item) {
-            if ($item->isDot() || ! $item->isDir()) {
-                continue;
-            }
-
-            $pluginDir = $item->getPathname();
+        foreach ($this->subdirectories($targetPath) as $pluginDir) {
             $manifestPath = $pluginDir.DIRECTORY_SEPARATOR.'plugin.json';
 
             if (file_exists($manifestPath)) {
@@ -293,14 +293,8 @@ class PluginDiscovery
                 continue;
             }
 
-            // Check for nested vendor structure (e.g. platform/plugins/{vendor}/{plugin-slug})
-            $subIterator = new DirectoryIterator($pluginDir);
-            foreach ($subIterator as $subItem) {
-                if ($subItem->isDot() || ! $subItem->isDir()) {
-                    continue;
-                }
-
-                $nestedDir = $subItem->getPathname();
+            // Check for nested vendor structure (e.g. Plugins/{vendor}/{plugin-slug})
+            foreach ($this->subdirectories($pluginDir) as $nestedDir) {
                 $nestedManifestPath = $nestedDir.DIRECTORY_SEPARATOR.'plugin.json';
 
                 if (file_exists($nestedManifestPath)) {
@@ -310,6 +304,26 @@ class PluginDiscovery
         }
 
         return collect($discovered);
+    }
+
+    /**
+     * Paths of the direct subdirectories of a directory, sorted by name (byte order).
+     *
+     * @return list<string>
+     */
+    private function subdirectories(string $directory): array
+    {
+        $paths = [];
+
+        foreach (new DirectoryIterator($directory) as $item) {
+            if (! $item->isDot() && $item->isDir()) {
+                $paths[$item->getFilename()] = $item->getPathname();
+            }
+        }
+
+        ksort($paths, SORT_STRING);
+
+        return array_values($paths);
     }
 
     /**
@@ -329,8 +343,9 @@ class PluginDiscovery
                 state: 'AVAILABLE'
             );
 
-            // Two directories declaring the same id: keep the first one found
-            // (directory order) and report the conflict (P9-T9 / ADR-0013).
+            // Two directories declaring the same id: keep the first one in
+            // directory-name order (see scan()) and report the conflict
+            // (P9-T9 / ADR-0013).
             $existing = $discovered[$manifest->getId()] ?? null;
             if ($existing !== null) {
                 $this->logger?->error("Plugin discovery: duplicate id '{$manifest->getId()}' declared in [{$normalizedPluginDir}] ignored; already provided by [{$existing->getPath()}].");

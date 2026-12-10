@@ -138,6 +138,38 @@ class PluginDiscoveryTest extends TestCase
         $this->assertTrue($discovered->has('lcmscore.nested-tool'));
     }
 
+    public function test_discovers_plugins_in_directory_name_order_whatever_the_filesystem(): void
+    {
+        // Created out of order. The filesystem may list them in any order
+        // (alphabetical on NTFS, hash order on ext4): discovery sorts the names,
+        // at the top level and inside vendor folders.
+        $layout = [
+            'echo' => 'test.echo',
+            'alpha' => 'test.alpha',
+            'vendor-b/bravo' => 'test.bravo',
+            'delta' => 'test.delta',
+            'vendor-a/zulu' => 'test.zulu',
+            'charlie' => 'test.charlie',
+            'vendor-a/yankee' => 'test.yankee',
+        ];
+
+        foreach ($layout as $relativeDir => $id) {
+            mkdir("{$this->tempPluginsDir}/{$relativeDir}", 0777, true);
+            file_put_contents("{$this->tempPluginsDir}/{$relativeDir}/plugin.json", (string) json_encode([
+                'id' => $id,
+                'name' => $id,
+                'version' => '1.0.0',
+            ]));
+        }
+
+        $discovered = $this->discovery->discover($this->tempPluginsDir);
+
+        $this->assertSame(
+            ['test.alpha', 'test.charlie', 'test.delta', 'test.echo', 'test.yankee', 'test.zulu', 'test.bravo'],
+            $discovered->keys()->all()
+        );
+    }
+
     public function test_dynamic_autoloading_instantiates_class_from_discovered_plugin(): void
     {
         $pluginDir = $this->tempPluginsDir.'/autoload-test';
