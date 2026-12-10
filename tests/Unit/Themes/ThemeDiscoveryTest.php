@@ -11,6 +11,8 @@ use Core\Theme\Discovery\ThemeDiscovery;
 use Core\Theme\Discovery\ThemeManifest;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
+use Psr\Log\AbstractLogger;
+use Stringable;
 use Tests\TestCase;
 
 class ThemeDiscoveryTest extends TestCase
@@ -185,5 +187,61 @@ class ThemeDiscoveryTest extends TestCase
         $themes = $discovery->discover();
 
         $this->assertSame([], $themes);
+    }
+
+    public function test_theme_discovery_reads_directories_in_name_order(): void
+    {
+        // Created out of order. The filesystem may list them in any order
+        // (alphabetical on NTFS, hash order on ext4): discovery sorts the names.
+        foreach (['echo', 'alpha', 'delta', 'charlie', 'bravo'] as $name) {
+            $this->makeTheme($name, "theme-{$name}");
+        }
+
+        $discovery = new ThemeDiscovery($this->tempThemesDir);
+
+        $this->assertSame(
+            ['theme-alpha', 'theme-bravo', 'theme-charlie', 'theme-delta', 'theme-echo'],
+            array_keys($discovery->discover())
+        );
+    }
+
+    public function test_duplicate_theme_ids_keep_the_first_directory_and_are_reported(): void
+    {
+        $this->makeTheme('b-second', 'dup-theme');
+        $this->makeTheme('a-first', 'dup-theme');
+
+        $logger = new class extends AbstractLogger
+        {
+            /** @var list<string> */
+            public array $errors = [];
+
+            public function log($level, string|Stringable $message, array $context = []): void
+            {
+                if ($level === 'error') {
+                    $this->errors[] = (string) $message;
+                }
+            }
+        };
+
+        $themes = (new ThemeDiscovery($this->tempThemesDir, $logger))->discover();
+
+        $this->assertCount(1, $themes);
+        $theme = $themes['dup-theme'] ?? null;
+        $this->assertNotNull($theme);
+        $this->assertSame($this->tempThemesDir.DIRECTORY_SEPARATOR.'a-first', $theme->getPath());
+        $this->assertCount(1, $logger->errors);
+        $this->assertStringContainsString("duplicate id 'dup-theme'", $logger->errors[0]);
+        $this->assertStringContainsString('b-second', $logger->errors[0]);
+    }
+
+    private function makeTheme(string $directory, string $id): void
+    {
+        $path = $this->tempThemesDir.DIRECTORY_SEPARATOR.$directory;
+        File::makeDirectory($path);
+        File::put($path.DIRECTORY_SEPARATOR.'theme.json', (string) json_encode([
+            'id' => $id,
+            'name' => $directory,
+            'version' => '1.0.0',
+        ]));
     }
 }

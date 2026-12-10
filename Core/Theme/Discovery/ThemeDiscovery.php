@@ -9,6 +9,7 @@ use DirectoryIterator;
 use InvalidArgumentException;
 use JsonException;
 use Psr\Log\LoggerInterface;
+use SplFileInfo;
 
 class ThemeDiscovery
 {
@@ -29,6 +30,11 @@ class ThemeDiscovery
     /**
      * Scan the themes directory and discover all valid themes.
      *
+     * Directories are read in name order rather than in the filesystem's
+     * order, which is alphabetical on NTFS but not on ext4. When two
+     * directories declare the same theme id, the first one in name order is
+     * kept and the other one is reported, as for plugins (ADR-0013).
+     *
      * @return array<string, ThemeInterface>
      */
     public function discover(): array
@@ -39,14 +45,9 @@ class ThemeDiscovery
             return [];
         }
 
-        $iterator = new DirectoryIterator($this->themesPath);
-
-        foreach ($iterator as $item) {
-            if ($item->isDot() || ! $item->isDir()) {
-                continue;
-            }
-
-            $themeDirName = $item->getFilename();
+        foreach ($this->subdirectories($this->themesPath) as $directory) {
+            $themeDirName = $directory->getFilename();
+            $themeDir = $directory->getPathname();
 
             // Anti-traversal check
             if (str_contains($themeDirName, '..') || str_contains($themeDirName, '/') || str_contains($themeDirName, '\\')) {
@@ -55,7 +56,7 @@ class ThemeDiscovery
                 continue;
             }
 
-            $manifestFile = $item->getPathname().DIRECTORY_SEPARATOR.'theme.json';
+            $manifestFile = $themeDir.DIRECTORY_SEPARATOR.'theme.json';
 
             if (! file_exists($manifestFile) || ! is_readable($manifestFile)) {
                 continue;
@@ -72,21 +73,46 @@ class ThemeDiscovery
 
                 $manifest = ThemeManifest::fromArray($data);
 
-                $theme = new DiscoveredTheme(
+                $existing = $this->discovered[$manifest->getId()] ?? null;
+                if ($existing !== null) {
+                    $this->logger?->error("Theme discovery: duplicate id '{$manifest->getId()}' declared in [{$themeDir}] ignored; already provided by [{$existing->getPath()}].");
+
+                    continue;
+                }
+
+                $this->discovered[$manifest->getId()] = new DiscoveredTheme(
                     id: $manifest->getId(),
                     name: $manifest->getName(),
-                    path: $item->getPathname(),
+                    path: $themeDir,
                     manifest: $manifest,
                     active: false
                 );
-
-                $this->discovered[$manifest->getId()] = $theme;
             } catch (JsonException|InvalidArgumentException $e) {
                 $this->logger?->warning("Failed to parse theme in {$themeDirName}: {$e->getMessage()}");
             }
         }
 
         return $this->discovered;
+    }
+
+    /**
+     * Direct subdirectories of a directory, sorted by name (byte order).
+     *
+     * @return list<SplFileInfo>
+     */
+    private function subdirectories(string $directory): array
+    {
+        $directories = [];
+
+        foreach (new DirectoryIterator($directory) as $item) {
+            if (! $item->isDot() && $item->isDir()) {
+                $directories[] = $item->getFileInfo();
+            }
+        }
+
+        usort($directories, static fn (SplFileInfo $a, SplFileInfo $b): int => strcmp($a->getFilename(), $b->getFilename()));
+
+        return $directories;
     }
 
     /**
