@@ -148,9 +148,15 @@
                             </div>
                         </div>
 
-                        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalDisable2fa">
-                            <i class="bi bi-shield-slash me-1"></i> {{ __('Désactiver la 2FA') }}
-                        </button>
+                        @if($twoFactorRequired ?? false)
+                            <p class="small text-muted mb-0" id="two-factor-required-notice">
+                                <i class="bi bi-lock-fill me-1"></i> {{ __('La politique de sécurité du site impose la 2FA à votre compte : elle ne peut pas être désactivée.') }}
+                            </p>
+                        @else
+                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalDisable2fa">
+                                <i class="bi bi-shield-slash me-1"></i> {{ __('Désactiver la 2FA') }}
+                            </button>
+                        @endif
                     @else
                         <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" id="btn-start-2fa">
                             <i class="bi bi-shield-plus"></i> {{ __('Configurer l\'authentification 2FA') }}

@@ -116,3 +116,15 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Le CSS Tailwind compilé est commité (le site fonctionne sans Node) :
+      # le build ne doit rien changer, sinon il manque un `npm run build:css`.
+      - name: Vérifier que le CSS compilé est à jour
+        run: |
+          paths="public/css themes/default-modern/resources/assets/css"
+          if [ -n "$(git status --porcelain -- $paths)" ]; then
+            git status --short -- $paths
+            git --no-pager diff --stat -- $paths
+            echo "::error::Le CSS compilé n'est pas à jour : lancez npm run build:css et commitez le résultat."
+            exit 1
+          fi

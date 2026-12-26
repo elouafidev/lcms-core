@@ -162,6 +162,14 @@ N'utilisez jamais `{!! $contenu !!}` sur du contenu saisi. Les seules exceptions
 
 Les fichiers d'un thème sont du CSS et du JavaScript simples : aucune compilation n'est nécessaire. Si vous utilisez un outil de build (Sass, Tailwind…), compilez vers `resources/assets/` et publiez le résultat.
 
+Ne chargez pas de script ni de CSS depuis un CDN, en particulier le CDN de Tailwind (`cdn.tailwindcss.com`) : ce script tiers s'exécuterait sur chaque page de votre site, formulaire de connexion compris. Le thème `default-modern` montre la marche à suivre :
+
+- sa source `resources/css/tailwind.css` et sa configuration `resources/css/tailwind.config.js` ;
+- `npm run build:css` (script `build-css.js` à la racine) compile vers `resources/assets/css/tailwind.css` ;
+- le fichier compilé est commité, et le layout le charge avec `ThemeAssetManager::url('default-modern', 'css/tailwind.css')`.
+
+Tailwind ne génère que les classes qu'il trouve dans les fichiers listés dans `content`. Recompilez après chaque modification de vue. Si votre thème remplace `layouts.app`, ajoutez aussi les vues d'authentification du noyau (`Core/resources/views/auth`) : elles s'affichent dans votre layout.
+
 ## 7. Thème enfant
 
 Pour modifier un thème existant sans le toucher, créez un thème enfant :
@@ -200,4 +208,4 @@ Ou depuis *Apparence → Gestion des Thèmes*. Vérifiez au moins : la page d'ac
 
 ## 10. Distribuer votre thème
 
-Créez une archive ZIP du dossier du thème (avec `theme.json`) et importez-la depuis *Gestion des Thèmes → Importer un thème (.zip)* (Super Administrateur). Comme pour les extensions, les archives contenant des fichiers exécutables (`.exe`, `.sh`, `.phar`, `.phtml`…) ou des chemins qui sortent du dossier sont refusées.
+Créez une archive ZIP du dossier du thème (avec `theme.json`) et importez-la depuis *Gestion des Thèmes → Importer un thème (.zip)* (Super Administrateur). Comme pour les extensions, les archives contenant des fichiers exécutables (`.exe`, `.sh`, `.phar`, `.phtml`…) ou des chemins qui sortent du dossier sont refusées. L'archive ne doit pas dépasser 5 000 fichiers ni 100 Mio une fois décompressée (`CMS_THEMES_ZIP_MAX_ENTRIES`, `CMS_THEMES_ZIP_MAX_BYTES`).

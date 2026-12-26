@@ -1,0 +1,13 @@
+/*
+ * LCMS Core: styles of the authentication layout (login, 2FA, passwords,
+ * registration, home), the welcome page and the 503 page (P9-T14).
+ *
+ * Source: Core/resources/css/lcms-core.css, compiled by Vite and Tailwind CSS
+ * 3.4 into public/css/lcms-core.css. The compiled file is committed because
+ * the site must work without Node.js; do not edit it by hand. Run
+ * `npm run build:css` after changing the classes of a view listed in
+ * Core/resources/css/tailwind.config.js: the CI fails when it is stale.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

@@ -63,6 +63,14 @@ class ThemeZipInstaller
                 throw new InvalidThemeArchiveException("L'archive ZIP est vide.");
             }
 
+            // Zip-bomb limits, the same as for plugins (P9-T14, ADR-0013), checked before any extraction.
+            $maxEntries = max(1, (int) config('cms.themes.zip.max_entries', 5000));
+            if ($entryCount > $maxEntries) {
+                throw new InvalidThemeArchiveException("L'archive contient {$entryCount} entrées (maximum autorisé : {$maxEntries}).");
+            }
+            $maxBytes = max(1, (int) config('cms.themes.zip.max_uncompressed_bytes', 104857600));
+            $totalBytes = 0;
+
             for ($i = 0; $i < $entryCount; $i++) {
                 $stat = $zip->statIndex($i);
                 if ($stat === false) {
@@ -70,6 +78,11 @@ class ThemeZipInstaller
                 }
 
                 $entryName = $stat['name'];
+
+                $totalBytes += (int) $stat['size'];
+                if ($totalBytes > $maxBytes) {
+                    throw new InvalidThemeArchiveException("L'archive dépasse la taille décompressée maximale autorisée ({$maxBytes} octets).");
+                }
 
                 // Protection against Zip Slip directory traversal
                 if (

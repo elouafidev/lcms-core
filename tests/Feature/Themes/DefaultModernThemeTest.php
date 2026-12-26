@@ -61,7 +61,7 @@ class DefaultModernThemeTest extends TestCase
         $this->assertSame('Default Modern', $theme->getName());
 
         $manifest = $theme->getManifest();
-        $this->assertSame('1.0.0', $manifest->getVersion());
+        $this->assertSame('1.1.0', $manifest->getVersion());
         $this->assertSame('CMS Core Team', $manifest->getAuthor()['name']);
         $this->assertSame('css/theme.css', $manifest->getAssets()['css']);
         $this->assertSame('#2563eb', $manifest->getSettings()['primary_color']);
@@ -79,6 +79,9 @@ class DefaultModernThemeTest extends TestCase
         $this->assertTrue($this->assetManager->hasPublished('default-modern'));
         $publishedCss = $this->assetManager->getPublishedPath('default-modern', 'css/theme.css');
         $this->assertFileExists($publishedCss);
+
+        // P9-T14: the Tailwind CSS compiled by Vite ships with the theme assets.
+        $this->assertFileExists($this->assetManager->getPublishedPath('default-modern', 'css/tailwind.css'));
     }
 
     public function test_page_rendering_with_default_modern_theme_uses_theme_layout_and_styles(): void
@@ -120,8 +123,10 @@ class DefaultModernThemeTest extends TestCase
         $this->assertStringContainsString('Bienvenue sur notre site', $content);
         $this->assertStringContainsString('Ceci est une page servie avec le thème moderne.', $content);
 
-        // Check stylesheet link
+        // Check stylesheet links: the compiled Tailwind CSS, not the CDN (P9-T14)
         $this->assertStringContainsString('vendor/themes/default-modern/css/theme.css', $content);
+        $this->assertStringContainsString('vendor/themes/default-modern/css/tailwind.css', $content);
+        $this->assertStringNotContainsString('cdn.tailwindcss.com', $content);
     }
 
     public function test_page_rendering_integrates_seo_metadata_via_cms_head_hook(): void

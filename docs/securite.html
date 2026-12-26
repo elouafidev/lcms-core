@@ -37,9 +37,10 @@
 <h3 id="avant-la-mise-en-ligne"><a class="anchor" href="#avant-la-mise-en-ligne" aria-hidden="true">#</a>Avant la mise en ligne</h3>
 <ul>
 <li><input disabled="" type="checkbox"> Changer le mot de passe de <code>admin@lcms.local</code> (ou supprimer ce compte après en avoir créé un autre).</li>
-<li><input disabled="" type="checkbox"> Activer la double authentification (2FA) sur tous les comptes administrateurs.</li>
+<li><input disabled="" type="checkbox"> Activer la double authentification (2FA) sur tous les comptes administrateurs, puis l'imposer avec <code>CMS_2FA_REQUIRED</code> (voir <a href="#double-authentification-2fa">Double authentification</a>).</li>
 <li><input disabled="" type="checkbox"> <code>APP_ENV=production</code> et <code>APP_DEBUG=false</code> dans <code>.env</code>.</li>
 <li><input disabled="" type="checkbox"> La racine du serveur web pointe sur <code>public/</code>.</li>
+<li><input disabled="" type="checkbox"> Servir le site en HTTPS : l'en-tête HSTS n'est envoyé que sur une requête HTTPS (voir <a href="#en-t%C3%AAtes-http">En-têtes HTTP</a>).</li>
 <li><input disabled="" type="checkbox"> Déclarer vos proxys si le site est derrière un CDN ou un load balancer (voir <a href="installation.html#derri%C3%A8re-un-proxy-ou-un-cdn">Installation</a>).</li>
 <li><input disabled="" type="checkbox"> Donner à chaque personne le rôle le plus limité possible.</li>
 <li><input disabled="" type="checkbox"> N'importer que des extensions et thèmes de confiance : une extension exécute du code PHP sur votre serveur.</li>
@@ -57,6 +58,40 @@
 <li>Codes TOTP compatibles avec Google Authenticator, Microsoft Authenticator, Aegis, 1Password… Le QR code est généré sur votre serveur, sans service externe.</li>
 <li>Téléphone perdu : un administrateur peut réinitialiser la 2FA d'un compte (<em>Gestion des comptes</em>), ou en ligne de commande : <code>php artisan cms:recovery:disable-2fa &lt;email&gt;</code>.</li>
 </ul>
+<p><strong>Imposer la 2FA.</strong> Par défaut, elle reste facultative. <code>CMS_2FA_REQUIRED</code> l'impose à une partie des comptes :</p>
+<table>
+<thead>
+<tr>
+<th>Valeur</th>
+<th>Comptes concernés</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>none</code> (défaut)</td>
+<td>aucun</td>
+</tr>
+<tr>
+<td><code>super_admin</code></td>
+<td>les comptes qui ont le rôle Super Administrateur</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td>les comptes qui ont le rôle Super Administrateur ou Administrateur</td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>tous les comptes qui peuvent entrer dans l'administration, y compris les rôles <em>Éditeur</em> et <em>Utilisateur</em> fournis par défaut</td>
+</tr>
+</tbody>
+</table>
+<p>Une valeur inconnue applique le niveau le plus strict (<code>all</code>) plutôt qu'aucun.</p>
+<ul>
+<li>Un compte concerné qui n'a pas encore la 2FA se connecte normalement. Mais avant d'entrer dans <code>/admin</code>, il est envoyé sur la page <strong>Activer la double authentification</strong> (<code>/login/2fa/setup</code>). Il y scanne un QR code, saisit un premier code, puis reçoit ses codes de récupération, affichés une seule fois. Une requête JSON reçoit une erreur <code>403</code>.</li>
+<li>Cette page reste accessible en mode maintenance et n'exige aucune permission.</li>
+<li>Un compte concerné ne peut pas désactiver sa propre 2FA.</li>
+<li>Les jetons d'API ne sont pas concernés.</li>
+</ul>
 <h3 id="en-cas-dincident"><a class="anchor" href="#en-cas-dincident" aria-hidden="true">#</a>En cas d'incident</h3>
 <table>
 <thead>
@@ -72,7 +107,7 @@
 </tr>
 <tr>
 <td>Accès administrateur perdu à cause de la 2FA</td>
-<td><code>php artisan cms:recovery:disable-2fa &lt;email&gt;</code></td>
+<td><code>php artisan cms:recovery:disable-2fa &lt;email&gt;</code>. Si la 2FA est imposée, le compte en active une nouvelle à sa prochaine connexion. Sans aucune application d'authentification sous la main : <code>CMS_2FA_REQUIRED=none</code> (puis <code>php artisan config:clear</code> si la configuration est en cache).</td>
 </tr>
 <tr>
 <td>Compte compromis</td>
@@ -89,6 +124,67 @@
 <li>la médiathèque refuse les fichiers SVG.</li>
 </ul>
 <p>Exception volontaire : les champs CSS, JavaScript et <code>&lt;head&gt;</code> de <em>Personnaliser apparence</em> sont publiés tels quels. Seuls les rôles ayant <code>appearance.customize</code> peuvent les modifier.</p>
+<h3 id="en-têtes-http"><a class="anchor" href="#en-têtes-http" aria-hidden="true">#</a>En-têtes HTTP</h3>
+<p>Les pages du site et de l'administration reçoivent ces en-têtes, y compris les redirections, la page de maintenance et les erreurs (403, 500…) de leurs routes. Seule exception : la page 404 d'une adresse qui ne correspond à aucune route, produite avant ce traitement. Les routes de l'API (JSON) ne les reçoivent pas non plus.</p>
+<table>
+<thead>
+<tr>
+<th>En-tête</th>
+<th>Valeur par défaut</th>
+<th>Réglage dans <code>.env</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>X-Content-Type-Options</code></td>
+<td><code>nosniff</code></td>
+<td>toujours envoyé</td>
+</tr>
+<tr>
+<td><code>X-Frame-Options</code></td>
+<td><code>SAMEORIGIN</code></td>
+<td><code>CMS_FRAME_OPTIONS</code> : <code>DENY</code>, <code>SAMEORIGIN</code> ou vide pour le retirer</td>
+</tr>
+<tr>
+<td><code>Referrer-Policy</code></td>
+<td><code>strict-origin-when-cross-origin</code></td>
+<td><code>CMS_REFERRER_POLICY</code></td>
+</tr>
+<tr>
+<td><code>Strict-Transport-Security</code></td>
+<td><code>max-age=31536000</code> (un an), <strong>seulement en HTTPS</strong></td>
+<td><code>CMS_HSTS_ENABLED</code>, <code>CMS_HSTS_MAX_AGE</code>, <code>CMS_HSTS_INCLUDE_SUBDOMAINS</code>, <code>CMS_HSTS_PRELOAD</code></td>
+</tr>
+<tr>
+<td><code>Content-Security-Policy</code></td>
+<td><code>base-uri 'self'; object-src 'none'; frame-ancestors 'self'</code></td>
+<td><code>CMS_CSP_ENABLED</code>, <code>CMS_CSP_REPORT_ONLY</code>, <code>CMS_CSP_POLICY</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>
+<p><strong>Aucun autre site ne peut afficher vos pages dans un cadre</strong> : <code>frame-ancestors</code> et <code>X-Frame-Options</code> bloquent le <em>clickjacking</em> de l'administration.</p>
+</li>
+<li>
+<p><strong>La politique CSP par défaut ne restreint pas les scripts ni les styles.</strong> Les champs de <em>Personnaliser apparence</em>, les extensions (SEO, statistiques…) et plusieurs vues publient du code en ligne : une politique stricte les casserait. Elle interdit seulement ce qu'aucun site n'utilise : une balise <code>&lt;base&gt;</code> injectée, <code>&lt;object&gt;</code> et <code>&lt;embed&gt;</code>, et l'affichage dans un cadre par un autre site.</p>
+</li>
+<li>
+<p><strong>Pour durcir la politique</strong>, testez-la d'abord en mode rapport : rien n'est bloqué et les violations s'affichent dans la console du navigateur. L'exemple ci-dessous limite les origines des fichiers mais garde le code en ligne. Sans <code>'unsafe-inline'</code> dans <code>script-src</code>, les scripts en ligne de l'administration, les attributs <code>on*</code> et le JavaScript de <em>Personnaliser apparence</em> seraient bloqués. Ajoutez les domaines de vos extensions (statistiques, paiement…), puis retirez <code>CMS_CSP_REPORT_ONLY</code> quand la console ne signale plus rien.</p>
+<pre><code class="language-dotenv">CMS_CSP_REPORT_ONLY=true
+CMS_CSP_POLICY=&quot;default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: https:; base-uri 'self'; object-src 'none'; frame-ancestors 'self'&quot;
+</code></pre>
+</li>
+<li>
+<p><strong>HSTS</strong> force les navigateurs à revenir en HTTPS pendant <code>max-age</code>. N'activez <code>CMS_HSTS_INCLUDE_SUBDOMAINS</code> que si tous vos sous-domaines sont en HTTPS. Derrière un proxy qui termine TLS, déclarez-le (voir <a href="installation.html#derri%C3%A8re-un-proxy-ou-un-cdn">Installation</a>), sinon le site ne se sait pas en HTTPS et n'envoie pas HSTS.</p>
+</li>
+<li>
+<p>Une extension qui pose elle-même un de ces en-têtes garde sa valeur. <code>CMS_SECURITY_HEADERS=false</code> les retire tous.</p>
+</li>
+<li>
+<p>Le site public, le thème par défaut et les pages de connexion ne chargent plus aucun script tiers : leur CSS Tailwind est compilé et servi par le site.</p>
+</li>
+</ul>
 <h3 id="limitation-de-débit"><a class="anchor" href="#limitation-de-débit" aria-hidden="true">#</a>Limitation de débit</h3>
 <p>Les points d'entrée publics sont limités par minute : envois de formulaires et newsletter (10 / IP), recherche (60 / IP), validation de commande (10 / IP), API REST (60 / jeton ou IP). Au-delà : <code>429</code>. Les valeurs se règlent avec <code>CMS_RATE_LIMIT_*</code>.</p>
 <h3 id="api"><a class="anchor" href="#api" aria-hidden="true">#</a>API</h3>
@@ -102,7 +198,7 @@
 <ul>
 <li>Chemins qui sortent du dossier (<code>../</code>, chemins absolus) refusés (<em>Zip Slip</em>).</li>
 <li>Fichiers exécutables refusés : <code>.exe</code>, <code>.sh</code>, <code>.bat</code>, <code>.cmd</code>, <code>.phar</code>, <code>.phtml</code>, <code>.bin</code>, <code>.msi</code>, <code>.dll</code>, <code>.so</code>, <code>.com</code>, <code>.vbs</code>.</li>
-<li>Pour les extensions : nombre de fichiers et taille décompressée plafonnés (<code>CMS_PLUGINS_ZIP_MAX_ENTRIES</code>, <code>CMS_PLUGINS_ZIP_MAX_BYTES</code>). Les ZIP de thèmes n'ont pas encore ces plafonds.</li>
+<li>Nombre de fichiers et taille décompressée plafonnés avant toute extraction, 5 000 entrées et 100 Mio par défaut : <code>CMS_PLUGINS_ZIP_MAX_ENTRIES</code> et <code>CMS_PLUGINS_ZIP_MAX_BYTES</code> pour les extensions, <code>CMS_THEMES_ZIP_MAX_ENTRIES</code> et <code>CMS_THEMES_ZIP_MAX_BYTES</code> pour les thèmes.</li>
 <li>Manifeste validé strictement (identifiant, versions, chemins), extraction dans un dossier temporaire privé.</li>
 </ul>
 <h3 id="isolation-des-extensions"><a class="anchor" href="#isolation-des-extensions" aria-hidden="true">#</a>Isolation des extensions</h3>
@@ -136,6 +232,8 @@ php artisan cms:update:package ./release --release=2.1.0 --min-core=2.0.0 \
 <li>Ne stockez aucun secret dans le code : utilisez <code>.env</code> et <code>config()</code>.</li>
 <li>N'appelez jamais <code>eval()</code> et n'incluez jamais un fichier dont le chemin vient de l'utilisateur.</li>
 <li>Ne masquez pas les erreurs (<code>catch (\Throwable $e) {}</code> vide est interdit) : journalisez-les avec leur contexte.</li>
+<li>Ne chargez ni script ni CSS depuis un CDN, en particulier le CDN de Tailwind (<code>cdn.tailwindcss.com</code>) : livrez des fichiers compilés dans vos assets. Préférez des fichiers JS à du code en ligne et aux attributs <code>on*</code> : un site peut durcir sa politique CSP.</li>
+<li>Une page qui doit être affichée dans un cadre par un autre site pose ses propres en-têtes <code>X-Frame-Options</code> et <code>Content-Security-Policy</code> : le noyau ne les écrase pas.</li>
 </ul>
 <h2 id="signaler-une-faille"><a class="anchor" href="#signaler-une-faille" aria-hidden="true">#</a>Signaler une faille</h2>
 <p>Ne publiez pas de faille dans une <em>issue</em> publique. Contactez le mainteneur du dépôt via la page GitHub du projet (onglet <em>Security</em> → <em>Report a vulnerability</em> si disponible).</p>
