@@ -11,7 +11,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS compiled by Vite (npm run build:css), served locally -->
+    <link rel="stylesheet" href="{{ asset('css/lcms-core.css') }}?v={{ config('cms.version') }}">
 </head>
 <body class="min-h-screen flex flex-col bg-[#050914] text-slate-100 antialiased font-sans selection:bg-blue-600 selection:text-white">
     <!-- Header -->

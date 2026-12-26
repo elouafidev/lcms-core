@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS compiled by Vite (npm run build:css), served locally -->
+    <link rel="stylesheet" href="{{ asset('css/lcms-core.css') }}?v={{ config('cms.version') }}">
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center bg-[#050914] text-slate-100 antialiased font-sans p-6 selection:bg-blue-500 selection:text-white">
     <!-- Background Glow Effects -->

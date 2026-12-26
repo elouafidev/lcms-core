@@ -1,0 +1,12 @@
+/*
+ * default-modern: Tailwind CSS layer of the theme, reset and utilities (P9-T14).
+ *
+ * Source: themes/default-modern/resources/css/tailwind.css, compiled by Vite
+ * and Tailwind CSS 3.4 into resources/assets/css/tailwind.css, which is
+ * committed and published with the other theme assets; do not edit it by
+ * hand. Run `npm run build:css` from the LCMS Core root after changing the
+ * classes of a view listed in resources/css/tailwind.config.js.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

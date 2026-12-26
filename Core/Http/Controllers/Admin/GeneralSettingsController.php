@@ -8,6 +8,7 @@ use Core\Audit\AuditLogger;
 use Core\Auth\Models\User;
 use Core\Auth\TwoFactor\RecoveryCodeService;
 use Core\Auth\TwoFactor\TotpService;
+use Core\Auth\TwoFactor\TwoFactorPolicy;
 use Core\Http\Controllers\Controller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +27,7 @@ class GeneralSettingsController extends Controller
     /**
      * Display the authenticated user profile and security settings.
      */
-    public function index(): View
+    public function index(TwoFactorPolicy $twoFactorPolicy): View
     {
         /** @var User $user */
         $user = Auth::user();
@@ -53,6 +54,7 @@ class GeneralSettingsController extends Controller
         return view('core::admin.settings.general', [
             'user' => $user,
             'activeSessions' => $activeSessions,
+            'twoFactorRequired' => $twoFactorPolicy->isRequiredFor($user),
         ]);
     }
 
@@ -193,14 +195,19 @@ class GeneralSettingsController extends Controller
     /**
      * Disable 2FA with current password confirmation.
      */
-    public function disable2fa(Request $request, AuditLogger $auditLogger): RedirectResponse
+    public function disable2fa(Request $request, AuditLogger $auditLogger, TwoFactorPolicy $twoFactorPolicy): RedirectResponse
     {
+        /** @var User $user */
+        $user = Auth::user();
+
+        // The site requires 2FA for this account (cms.auth.two_factor.required, ADR-0019).
+        if ($twoFactorPolicy->isRequiredFor($user)) {
+            return back()->with('error', 'La politique de sécurité du site impose la double authentification à votre compte : elle ne peut pas être désactivée.');
+        }
+
         $request->validate([
             'confirm_password' => ['required', 'string', 'current_password'],
         ]);
-
-        /** @var User $user */
-        $user = Auth::user();
 
         $user->two_factor_secret = null;
         $user->two_factor_recovery_codes = null;

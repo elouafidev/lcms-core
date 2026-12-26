@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Core\CoreServiceProvider;
 use Core\Http\Middleware\CheckMaintenanceMode;
+use Core\Http\Middleware\EnforceTwoFactor;
 use Core\Http\Middleware\EnsureAdminAccess;
 use Core\Http\Middleware\EnsureUserHasPermission;
 use Core\Http\Middleware\EnsureUserIsSuperAdmin;
 use Core\Http\Middleware\ProtectAdminArea;
+use Core\Http\Middleware\SecurityHeaders;
 use Core\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,11 +23,17 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [
+        $middleware->web(prepend: [
+            // First in the group, so redirects, the maintenance page and the error pages of matched routes get the headers too.
+            // A URL that matches no route fails before this group: its 404 page has none (ADR-0018).
+            SecurityHeaders::class,
+        ], append: [
             SetLocale::class,
             CheckMaintenanceMode::class,
             // Safety net: every /admin* request by an authenticated user requires admin access (ADR-0007).
             ProtectAdminArea::class,
+            // An account the site requires 2FA for enrols before entering /admin* (ADR-0019).
+            EnforceTwoFactor::class,
         ]);
 
         $middleware->alias([

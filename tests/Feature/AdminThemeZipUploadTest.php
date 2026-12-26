@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use Core\Auth\Models\User;
 use Core\Theme\Discovery\ThemeDiscovery;
+use Core\Theme\Exceptions\InvalidThemeArchiveException;
+use Core\Theme\Installer\ThemeZipInstaller;
 use Core\Theme\ThemeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -392,6 +394,77 @@ class AdminThemeZipUploadTest extends TestCase
         $response->assertRedirect(route('admin.themes.index'));
         $response->assertSessionHas('success');
         $this->assertFileExists($this->tempThemesDir.'/nested-theme/theme.json');
+    }
+
+    public function test_theme_zip_limits_default_to_the_plugin_limits(): void
+    {
+        $defaults = require base_path('config/cms.php');
+
+        $this->assertSame(5000, $defaults['themes']['zip']['max_entries'] ?? null);
+        $this->assertSame(104857600, $defaults['themes']['zip']['max_uncompressed_bytes'] ?? null);
+        $this->assertSame($defaults['plugins']['zip'], $defaults['themes']['zip']);
+    }
+
+    public function test_installer_enforces_entry_and_uncompressed_size_limits_before_extracting(): void
+    {
+        $installer = $this->app->make(ThemeZipInstaller::class);
+        $manifest = (string) json_encode(['id' => 'bomb-theme', 'name' => 'Bomb Theme', 'version' => '1.0.0']);
+        $sandboxesBefore = glob(sys_get_temp_dir().'/lcms_theme_zip_*') ?: [];
+
+        config(['cms.themes.zip.max_entries' => 3]);
+        $tooMany = $this->makeZip('too_many.zip', ['theme.json' => $manifest, 'a.css' => 'a', 'b.css' => 'b', 'c.css' => 'c']);
+        try {
+            $installer->installArchive($tooMany);
+            $this->fail('Entry limit not enforced.');
+        } catch (InvalidThemeArchiveException $e) {
+            $this->assertStringContainsString('4 entrées (maximum autorisé : 3)', $e->getMessage());
+        }
+
+        config(['cms.themes.zip.max_entries' => 100, 'cms.themes.zip.max_uncompressed_bytes' => 1000]);
+        $tooBig = $this->makeZip('too_big.zip', ['theme.json' => $manifest, 'big.css' => str_repeat('A', 5000)]);
+        try {
+            $installer->installArchive($tooBig);
+            $this->fail('Uncompressed size limit not enforced.');
+        } catch (InvalidThemeArchiveException $e) {
+            $this->assertStringContainsString('taille décompressée maximale autorisée (1000 octets)', $e->getMessage());
+        }
+
+        $this->assertDirectoryDoesNotExist($this->tempThemesDir.'/bomb-theme');
+        $sandboxesLeft = array_diff(glob(sys_get_temp_dir().'/lcms_theme_zip_*') ?: [], $sandboxesBefore);
+        $this->assertSame([], array_values($sandboxesLeft), 'The extraction sandbox was left behind.');
+    }
+
+    public function test_upload_of_an_oversized_archive_reports_the_limit(): void
+    {
+        config(['cms.themes.zip.max_uncompressed_bytes' => 1000]);
+
+        $zipPath = $this->makeZip('oversized.zip', [
+            'theme.json' => (string) json_encode(['id' => 'oversized-theme', 'name' => 'Oversized Theme', 'version' => '1.0.0']),
+            'assets/big.css' => str_repeat('A', 5000),
+        ]);
+
+        $response = $this->actingAs($this->createSuperAdmin())->post(route('admin.themes.upload'), [
+            'theme_archive' => new UploadedFile($zipPath, 'oversized.zip', 'application/zip', null, true),
+        ]);
+
+        $response->assertSessionHas('error', fn (string $msg) => str_contains($msg, 'taille décompressée maximale'));
+        $this->assertDirectoryDoesNotExist($this->tempThemesDir.'/oversized-theme');
+    }
+
+    /**
+     * @param  array<string, string>  $files
+     */
+    private function makeZip(string $name, array $files): string
+    {
+        $zipPath = $this->tempWorkingDir.'/'.$name;
+        $zip = new ZipArchive;
+        $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        foreach ($files as $path => $contents) {
+            $zip->addFromString($path, $contents);
+        }
+        $zip->close();
+
+        return $zipPath;
     }
 
     private function deleteDirectory(string $dir): void

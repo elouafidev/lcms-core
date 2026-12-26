@@ -38,7 +38,7 @@
 <li><strong>PHP 8.3</strong> ou plus récent, avec les extensions <code>mbstring</code>, <code>xml</code>, <code>curl</code>, <code>zip</code>, <code>intl</code>, <code>gd</code>, <code>fileinfo</code>, <code>sqlite3</code> et <code>pdo_sqlite</code> (ou le pilote PDO de votre base).</li>
 <li><strong>Composer 2</strong>.</li>
 <li><strong>Une base de données</strong> : SQLite (par défaut, rien à installer), MySQL, MariaDB ou PostgreSQL.</li>
-<li><strong>Node.js 20.19+ ou 22.12+</strong> si vous voulez recompiler les assets de l'administration (<code>npm run build</code>). Ce n'est pas nécessaire pour faire tourner le site.</li>
+<li><strong>Node.js 20.19+ ou 22.12+</strong> si vous voulez recompiler les assets (<code>npm run build</code>), y compris le CSS Tailwind du noyau et du thème par défaut (<code>npm run build:css</code>). Ce n'est pas nécessaire pour faire tourner le site : ce CSS compilé est livré avec le code.</li>
 </ul>
 <p>Vérifiez votre version de PHP :</p>
 <pre><code class="language-bash">php -v
@@ -149,6 +149,11 @@ APP_URL=https://www.mon-site.fr
 MAIL_MAILER=smtp           # ou configurez le SMTP dans Paramètres → Paramètres du site
 </code></pre>
 <p>Ne mettez jamais <code>APP_DEBUG=true</code> en production : les pages d'erreur afficheraient des informations sensibles.</p>
+<p>Réglages de sécurité à décider avant l'ouverture (détails dans <a href="securite.html">Sécurité</a>) :</p>
+<pre><code class="language-dotenv">CMS_2FA_REQUIRED=admin     # impose la 2FA aux super administrateurs et administrateurs
+CMS_HSTS_ENABLED=true      # par défaut ; l'en-tête n'est envoyé qu'en HTTPS
+</code></pre>
+<p>Les en-têtes de sécurité (<code>X-Frame-Options</code>, <code>Content-Security-Policy</code>, <code>Referrer-Policy</code>…) sont actifs par défaut.</p>
 <h3 id="commandes-de-déploiement"><a class="anchor" href="#commandes-de-déploiement" aria-hidden="true">#</a>Commandes de déploiement</h3>
 <pre><code class="language-bash">composer install --no-dev --optimize-autoloader
 php artisan migrate --force
@@ -170,6 +175,7 @@ php artisan optimize                        # met en cache config, routes, vues 
     $middleware-&gt;trustProxies(at: ['10.0.0.0/8']); // adresses de vos proxys
 })
 </code></pre>
+<p>Si le proxy termine HTTPS, cette déclaration permet aussi au site de savoir que la visite est en HTTPS. Sans elle, l'en-tête HSTS n'est pas envoyé.</p>
 <h2 id="8-mettre-à-jour"><a class="anchor" href="#8-mettre-à-jour" aria-hidden="true">#</a>8. Mettre à jour</h2>
 <h3 id="avec-git-et-composer"><a class="anchor" href="#avec-git-et-composer" aria-hidden="true">#</a>Avec Git et Composer</h3>
 <pre><code class="language-bash">git pull origin main
@@ -179,6 +185,7 @@ php artisan db:seed --class=RoleSeeder --force   # ajoute les nouvelles permissi
 php artisan cms:theme:publish-assets --all
 php artisan optimize
 </code></pre>
+<p>Ne sautez pas <code>cms:theme:publish-assets</code> : depuis qu'il n'utilise plus le CDN de Tailwind, le thème par défaut charge son CSS compilé <code>css/tailwind.css</code>. Tant que ses assets ne sont pas republiés, ses pages s'affichent sans mise en forme.</p>
 <h3 id="avec-un-paquet-zip-signé-sans-ssh"><a class="anchor" href="#avec-un-paquet-zip-signé-sans-ssh" aria-hidden="true">#</a>Avec un paquet ZIP signé (sans SSH)</h3>
 <p>Dans <em>Paramètres → Mise à jour</em>, un super administrateur peut envoyer un paquet de mise à jour. Le paquet doit être <strong>signé</strong> par une clé dont la clé publique figure dans <code>CMS_UPDATE_PUBLIC_KEYS</code>, et sa version doit être <strong>plus récente</strong> que la version installée. Le site passe en maintenance, la base et les fichiers sont sauvegardés, puis restaurés automatiquement en cas d'échec. Voir <a href="securite.html#mises-%C3%A0-jour-du-noyau-sign%C3%A9es">Sécurité → Mises à jour signées</a>.</p>
 <h2 id="9-problèmes-fréquents"><a class="anchor" href="#9-problèmes-fréquents" aria-hidden="true">#</a>9. Problèmes fréquents</h2>
@@ -199,7 +206,7 @@ php artisan optimize
 <td>Ouvrez la page <em>Gestion des Plugins</em> de l'administration ou lancez <code>php artisan cms:plugin:cache</code>.</td>
 </tr>
 <tr>
-<td>CSS ou images d'un thème introuvables (404)</td>
+<td>CSS ou images d'un thème introuvables (404), pages du thème sans mise en forme après une mise à jour</td>
 <td><code>php artisan cms:theme:publish-assets --all</code></td>
 </tr>
 <tr>
@@ -208,7 +215,15 @@ php artisan optimize
 </tr>
 <tr>
 <td>Compte bloqué par la 2FA (téléphone perdu)</td>
-<td><code>php artisan cms:recovery:disable-2fa admin@lcms.local</code></td>
+<td><code>php artisan cms:recovery:disable-2fa admin@lcms.local</code>. Si <code>CMS_2FA_REQUIRED</code> impose la 2FA, le compte en active une nouvelle à sa prochaine connexion.</td>
+</tr>
+<tr>
+<td>Redirigé vers <em>Activer la double authentification</em> en ouvrant l'administration</td>
+<td><code>CMS_2FA_REQUIRED</code> impose la 2FA à ce compte : scannez le QR code avec une application d'authentification et saisissez le code.</td>
+</tr>
+<tr>
+<td>Une page qui intègre le site dans un cadre (<code>&lt;iframe&gt;</code>) reste vide</td>
+<td>Le site refuse d'être affiché dans un cadre par un autre domaine. Voir <code>CMS_FRAME_OPTIONS</code> et <code>CMS_CSP_POLICY</code> dans <a href="securite.html#en-t%C3%AAtes-http">Sécurité</a>.</td>
 </tr>
 <tr>
 <td>Modifications de configuration ignorées</td>

@@ -13,9 +13,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    {{-- @vite(['resources/css/app.css', 'resources/js/app.js']) --}}
+    {{-- Tailwind CSS compiled by Vite (resources/css/tailwind.css), published with the theme assets --}}
+    <link rel="stylesheet" href="{{ \Core\Theme\Assets\ThemeAssetManager::url('default-modern', 'css/tailwind.css') }}">
 </head>
 <body class="cms-theme-default-modern">
     <header class="cms-header">

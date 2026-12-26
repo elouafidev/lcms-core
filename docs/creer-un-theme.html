@@ -264,6 +264,13 @@ Plugins/lcmscore.blog/resources/views/public/index.blade.php           ← sinon
 <li>Dans les vues : <code>{{ \Core\Theme\Assets\ThemeAssetManager::url('mon-theme', 'css/theme.css') }}</code>.</li>
 </ul>
 <p>Les fichiers d'un thème sont du CSS et du JavaScript simples : aucune compilation n'est nécessaire. Si vous utilisez un outil de build (Sass, Tailwind…), compilez vers <code>resources/assets/</code> et publiez le résultat.</p>
+<p>Ne chargez pas de script ni de CSS depuis un CDN, en particulier le CDN de Tailwind (<code>cdn.tailwindcss.com</code>) : ce script tiers s'exécuterait sur chaque page de votre site, formulaire de connexion compris. Le thème <code>default-modern</code> montre la marche à suivre :</p>
+<ul>
+<li>sa source <code>resources/css/tailwind.css</code> et sa configuration <code>resources/css/tailwind.config.js</code> ;</li>
+<li><code>npm run build:css</code> (script <code>build-css.js</code> à la racine) compile vers <code>resources/assets/css/tailwind.css</code> ;</li>
+<li>le fichier compilé est commité, et le layout le charge avec <code>ThemeAssetManager::url('default-modern', 'css/tailwind.css')</code>.</li>
+</ul>
+<p>Tailwind ne génère que les classes qu'il trouve dans les fichiers listés dans <code>content</code>. Recompilez après chaque modification de vue. Si votre thème remplace <code>layouts.app</code>, ajoutez aussi les vues d'authentification du noyau (<code>Core/resources/views/auth</code>) : elles s'affichent dans votre layout.</p>
 <h2 id="7-thème-enfant"><a class="anchor" href="#7-thème-enfant" aria-hidden="true">#</a>7. Thème enfant</h2>
 <p>Pour modifier un thème existant sans le toucher, créez un thème enfant :</p>
 <pre><code class="language-json">{
@@ -287,7 +294,7 @@ php artisan view:clear                        # si une ancienne vue reste en cac
 </code></pre>
 <p>Ou depuis <em>Apparence → Gestion des Thèmes</em>. Vérifiez au moins : la page d'accueil, une page, le blog, la boutique, le formulaire de contact, la recherche et l'affichage sur mobile.</p>
 <h2 id="10-distribuer-votre-thème"><a class="anchor" href="#10-distribuer-votre-thème" aria-hidden="true">#</a>10. Distribuer votre thème</h2>
-<p>Créez une archive ZIP du dossier du thème (avec <code>theme.json</code>) et importez-la depuis <em>Gestion des Thèmes → Importer un thème (.zip)</em> (Super Administrateur). Comme pour les extensions, les archives contenant des fichiers exécutables (<code>.exe</code>, <code>.sh</code>, <code>.phar</code>, <code>.phtml</code>…) ou des chemins qui sortent du dossier sont refusées.</p>
+<p>Créez une archive ZIP du dossier du thème (avec <code>theme.json</code>) et importez-la depuis <em>Gestion des Thèmes → Importer un thème (.zip)</em> (Super Administrateur). Comme pour les extensions, les archives contenant des fichiers exécutables (<code>.exe</code>, <code>.sh</code>, <code>.phar</code>, <code>.phtml</code>…) ou des chemins qui sortent du dossier sont refusées. L'archive ne doit pas dépasser 5 000 fichiers ni 100 Mio une fois décompressée (<code>CMS_THEMES_ZIP_MAX_ENTRIES</code>, <code>CMS_THEMES_ZIP_MAX_BYTES</code>).</p>
         <footer class="page-footer">
             <a href="https://github.com/elouafidev/lcms-core/blob/main/docs/creer-un-theme.md">Voir la source de cette page sur GitHub</a>
             · LCMS Core est distribué sous licence MIT.
